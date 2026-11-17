@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
+import { AdminScreen, LoginScreen, SetupBusinessScreen, VerifyOtpScreen } from './AccessScreens'
+import { parseDemoRequest, validateDraft } from './demoAi'
+import type { DemoCard, DemoParseResult, DraftPayload, SupportedLanguage } from './demoAi'
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -229,8 +232,10 @@ function App() {
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [expenseTotal, setExpenseTotal] = useState(18750)
+  const [salesTotal, setSalesTotal] = useState(86420)
+  const [dueTotal, setDueTotal] = useState(18760)
   const [transactions, setTransactions] = useState(initialTransactions)
-  const [draftSaved, setDraftSaved] = useState(false)
+  const [lastSavedDraft, setLastSavedDraft] = useState<DraftPayload | null>(null)
 
   useEffect(() => {
     setSidebarOpen(false)
@@ -244,26 +249,38 @@ function App() {
 
   const isDashboard = location.pathname === '/' || location.pathname === '/dashboard'
   const isAssistant = location.pathname === '/ai-assistant' || location.pathname === '/assistant'
+  const isAdmin = location.pathname.startsWith('/admin')
   const page = pathTitles[location.pathname]
 
-  const handleDraftConfirm = () => {
-    if (draftSaved) return
-    setExpenseTotal((current) => current + 1500)
+  const handleDraftConfirm = (draft: DraftPayload) => {
+    const confirmed = { ...draft, status: 'CONFIRMED' as const }
+    if (lastSavedDraft?.id === confirmed.id && lastSavedDraft.status === 'CONFIRMED') return
+
+    const isSale = confirmed.kind === 'sale'
+    const isUdhar = confirmed.kind === 'udhar'
+    if (confirmed.kind === 'expense') setExpenseTotal((current) => current + confirmed.amount)
+    if (isSale) setSalesTotal((current) => current + confirmed.amount)
+    if (isUdhar) setDueTotal((current) => current + confirmed.amount)
+
     setTransactions((current) => [
       {
-        id: 'expense-electricity',
-        name: 'Electricity bill',
-        note: 'Voice draft · confirmed just now',
-        amount: 1500,
-        kind: 'expense',
-        icon: 'expense',
+        id: `${confirmed.id}-${Date.now()}`,
+        name: confirmed.description,
+        note: `${isUdhar ? `${confirmed.counterparty ?? 'Customer'} · Udhar` : confirmed.category} · Demo ${confirmed.source} draft confirmed locally`,
+        amount: confirmed.amount,
+        kind: isSale || isUdhar ? 'income' : 'expense',
+        icon: isSale || isUdhar ? 'sale' : 'expense',
         time: 'Just now',
       },
       ...current,
     ])
-    setDraftSaved(true)
-    setToast('₹1,500 electricity expense saved safely to your books.')
+    setLastSavedDraft(confirmed)
+    setToast(`${money(confirmed.amount)} ${confirmed.kind === 'udhar' ? 'Udhar draft' : confirmed.kind} recorded locally in demo mode.`)
   }
+
+  if (location.pathname === '/login') return <LoginScreen onNavigate={navigate} />
+  if (location.pathname === '/verify-otp') return <VerifyOtpScreen onNavigate={navigate} />
+  if (location.pathname === '/setup-business') return <SetupBusinessScreen onNavigate={navigate} />
 
   return (
     <div className="app-shell">
@@ -290,13 +307,17 @@ function App() {
           {isDashboard ? (
             <Dashboard
               expenseTotal={expenseTotal}
+              salesTotal={salesTotal}
+              dueTotal={dueTotal}
               transactions={transactions}
               onAskSaathi={() => setAssistantOpen(true)}
               onNavigate={navigate}
-              draftSaved={draftSaved}
+              lastSavedDraft={lastSavedDraft}
             />
           ) : isAssistant ? (
-            <AssistantWorkspace onConfirm={handleDraftConfirm} draftSaved={draftSaved} onAskSaathi={() => setAssistantOpen(true)} />
+            <AssistantWorkspace lastSavedDraft={lastSavedDraft} onAskSaathi={() => setAssistantOpen(true)} />
+          ) : isAdmin ? (
+            <AdminScreen onNavigate={navigate} />
           ) : (
             <ModulePage page={page ?? pathTitles['/reports']} onAskSaathi={() => setAssistantOpen(true)} onNavigate={navigate} />
           )}
@@ -306,7 +327,7 @@ function App() {
         <AssistantDialog
           onClose={() => setAssistantOpen(false)}
           onConfirm={handleDraftConfirm}
-          confirmed={draftSaved}
+          confirmedDraft={lastSavedDraft}
         />
       )}
       {toast && (
@@ -444,13 +465,15 @@ function TopBar({ sidebarCollapsed, onMenu, onToggleSidebar, onAskSaathi }: TopB
 
 type DashboardProps = {
   expenseTotal: number
+  salesTotal: number
+  dueTotal: number
   transactions: Transaction[]
   onAskSaathi: () => void
   onNavigate: (to: string) => void
-  draftSaved: boolean
+  lastSavedDraft: DraftPayload | null
 }
 
-function Dashboard({ expenseTotal, transactions, onAskSaathi, onNavigate, draftSaved }: DashboardProps) {
+function Dashboard({ expenseTotal, salesTotal, dueTotal, transactions, onAskSaathi, onNavigate, lastSavedDraft }: DashboardProps) {
   const [range, setRange] = useState<'Week' | 'Month'>('Week')
   return (
     <div className="dashboard-page page-enter">
@@ -468,9 +491,9 @@ function Dashboard({ expenseTotal, transactions, onAskSaathi, onNavigate, draftS
       </section>
 
       <section className="kpi-grid" aria-label="Business overview">
-        <KpiCard label="Total sales" value="₹86,420" trend="12.8%" trendUp icon={ArrowUpRight} accent="blue" detail="vs. last week" />
+        <KpiCard label="Total sales" value={money(salesTotal)} trend="12.8%" trendUp icon={ArrowUpRight} accent="blue" detail="demo fixture + confirmed drafts" />
         <KpiCard label="Purchases" value="₹34,250" trend="6.4%" trendUp={false} icon={ShoppingCart} accent="violet" detail="vs. last week" />
-        <KpiCard label="Expenses" value={money(expenseTotal)} trend={draftSaved ? 'updated' : '2.1%'} trendUp={false} icon={Receipt} accent="coral" detail={draftSaved ? 'voice draft included' : 'vs. last week'} />
+        <KpiCard label="Expenses" value={money(expenseTotal)} trend={lastSavedDraft?.kind === 'expense' ? 'updated' : '2.1%'} trendUp={false} icon={Receipt} accent="coral" detail={lastSavedDraft?.kind === 'expense' ? 'confirmed demo draft included' : 'vs. last week'} />
         <KpiCard label="Net profit" value="₹32,680" trend="18.2%" trendUp icon={Landmark} accent="green" detail="healthy margin" />
       </section>
 
@@ -501,7 +524,7 @@ function Dashboard({ expenseTotal, transactions, onAskSaathi, onNavigate, draftS
 
       <section className="actionable-grid">
         <LowStockPanel onNavigate={onNavigate} />
-        <DuesPanel onNavigate={onNavigate} />
+        <DuesPanel onNavigate={onNavigate} dueTotal={dueTotal} />
         <CashflowPanel />
       </section>
 
@@ -594,10 +617,10 @@ function LowStockPanel({ onNavigate }: { onNavigate: (to: string) => void }) {
   )
 }
 
-function DuesPanel({ onNavigate }: { onNavigate: (to: string) => void }) {
+function DuesPanel({ onNavigate, dueTotal }: { onNavigate: (to: string) => void; dueTotal: number }) {
   return (
     <article className="panel queue-panel dues-panel">
-      <div className="panel-header"><div><p className="panel-kicker">Relationship ledger</p><h2>Due this week</h2></div><span className="count-pill amber-pill">₹18,760</span></div>
+      <div className="panel-header"><div><p className="panel-kicker">Relationship ledger</p><h2>Due this week</h2></div><span className="count-pill amber-pill">{money(dueTotal)}</span></div>
       <div className="person-due"><span className="initial-avatar avatar-pink">MS</span><div><strong>Meera Sahu</strong><small>Due since 09 Nov</small></div><b>₹6,800</b></div>
       <div className="person-due"><span className="initial-avatar avatar-blue">RK</span><div><strong>Rakesh Kumar</strong><small>Due since 12 Nov</small></div><b>₹4,920</b></div>
       <div className="person-due"><span className="initial-avatar avatar-gold">AK</span><div><strong>Anita Kirana</strong><small>Due today</small></div><b>₹3,240</b></div>
@@ -648,73 +671,215 @@ function CategoryPanel() {
   )
 }
 
-type AssistantDialogProps = { onClose: () => void; onConfirm: () => void; confirmed: boolean }
+type AssistantDialogProps = {
+  onClose: () => void
+  onConfirm: (draft: DraftPayload) => void
+  confirmedDraft: DraftPayload | null
+}
 
-function AssistantDialog({ onClose, onConfirm, confirmed }: AssistantDialogProps) {
-  const [recording, setRecording] = useState(false)
+type VoiceState = 'idle' | 'recording' | 'processing' | 'error'
+
+const languageLabels: Record<SupportedLanguage, string> = {
+  'en-IN': 'English',
+  'hi-IN': 'हिन्दी',
+  'or-IN': 'ଓଡ଼ିଆ',
+}
+
+const formatVoiceTimer = (seconds: number) => `00:${String(seconds).padStart(2, '0')}`
+
+function AssistantDialog({ onClose, onConfirm, confirmedDraft }: AssistantDialogProps) {
   const [transcript, setTranscript] = useState('Add ₹1,500 electricity expense for today.')
-  const [language, setLanguage] = useState('English')
-  const [amount, setAmount] = useState('1500')
-  const [category, setCategory] = useState('Utilities')
-  const [step, setStep] = useState<'listen' | 'draft'>('draft')
+  const [language, setLanguage] = useState<SupportedLanguage>('en-IN')
+  const [voiceState, setVoiceState] = useState<VoiceState>('idle')
+  const [voiceElapsed, setVoiceElapsed] = useState(0)
+  const [voiceError, setVoiceError] = useState('')
+  const [result, setResult] = useState<DemoParseResult>(() => parseDemoRequest('Add ₹1,500 electricity expense for today.', 'demo'))
+  const [draft, setDraft] = useState<DraftPayload | undefined>(() => parseDemoRequest('Add ₹1,500 electricity expense for today.', 'demo').draft)
+  const [validationErrors, setValidationErrors] = useState<string[]>([])
+  const [draftCancelled, setDraftCancelled] = useState(false)
+  const dialogRef = useRef<HTMLElement | null>(null)
+  const composerRef = useRef<HTMLInputElement | null>(null)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+
+  const releaseCapture = () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+    streamRef.current?.getTracks().forEach((track) => track.stop())
+    recorderRef.current = null
+    streamRef.current = null
+  }
+
+  const runRequest = (request: string, source: DraftPayload['source'] = 'typed') => {
+    const parsed = parseDemoRequest(request, source)
+    setTranscript(parsed.normalizedText)
+    setResult(parsed)
+    setDraft(parsed.draft)
+    setDraftCancelled(false)
+    setValidationErrors(parsed.draft ? validateDraft(parsed.draft) : [])
+  }
+
+  const stopRecording = () => {
+    if (voiceState !== 'recording') return
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+    else releaseCapture()
+  }
+
+  const startRecording = async () => {
+    if (voiceState === 'recording') {
+      stopRecording()
+      return
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setVoiceError('This browser does not support microphone capture. You can still type a request.')
+      setVoiceState('error')
+      return
+    }
+    try {
+      setVoiceError('')
+      setVoiceElapsed(0)
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const recorder = new MediaRecorder(stream)
+      streamRef.current = stream
+      recorderRef.current = recorder
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop())
+        streamRef.current = null
+        recorderRef.current = null
+        setVoiceState('processing')
+        window.setTimeout(() => {
+          const demoTranscript = transcript.trim() || 'Add ₹1,500 electricity expense for today.'
+          runRequest(demoTranscript, 'voice')
+          setVoiceState('idle')
+        }, 650)
+      }
+      recorder.start()
+      setVoiceState('recording')
+    } catch {
+      setVoiceError('Microphone permission was not granted. No audio was saved or uploaded; type your request instead.')
+      setVoiceState('error')
+      releaseCapture()
+    }
+  }
+
+  const updateDraft = (changes: Partial<DraftPayload>) => {
+    setDraft((current) => current ? { ...current, ...changes, status: 'PENDING' } : current)
+    setDraftCancelled(false)
+    setValidationErrors([])
+  }
+
+  const confirmDraft = () => {
+    if (!draft) return
+    const errors = validateDraft(draft)
+    if (errors.length) {
+      setValidationErrors(errors)
+      return
+    }
+    onConfirm({ ...draft, status: 'PENDING' })
+  }
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    window.setTimeout(() => composerRef.current?.focus(), 0)
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      releaseCapture()
+      previousFocus?.focus()
+    }
   }, [onClose])
 
-  const startRecording = () => {
-    setRecording((value) => !value)
-    if (!recording) setStep('listen')
-    if (recording) setStep('draft')
-  }
+  useEffect(() => {
+    if (voiceState !== 'recording') return
+    const timer = window.setInterval(() => setVoiceElapsed((value) => Math.min(value + 1, 60)), 1000)
+    return () => window.clearInterval(timer)
+  }, [voiceState])
+
+  useEffect(() => {
+    if (voiceElapsed >= 60 && voiceState === 'recording') stopRecording()
+  }, [voiceElapsed, voiceState])
+
+  useEffect(() => {
+    if (confirmedDraft && draft?.id === confirmedDraft.id) {
+      setDraft(confirmedDraft)
+      setValidationErrors([])
+    }
+  }, [confirmedDraft, draft?.id])
+
+  const confirmed = Boolean(draft && draft.status === 'CONFIRMED')
+  const assistantReply = voiceState === 'processing'
+    ? 'Preparing a local demo response…'
+    : result.message
 
   return (
     <div className="assistant-dialog-backdrop" role="presentation">
-      <section className="assistant-dialog" role="dialog" aria-modal="true" aria-labelledby="saathi-title">
+      <section ref={dialogRef} className="assistant-dialog assistant-dialog-expanded" role="dialog" aria-modal="true" aria-labelledby="saathi-title">
         <div className="assistant-dialog-head">
           <div className="dialog-title"><span className="dialog-orb"><Bot size={19} /></span><div><p>Saathi AI <span className="demo-label">DEMO</span></p><h2 id="saathi-title">Your business co-pilot</h2></div></div>
           <button className="icon-button" aria-label="Close Saathi AI" onClick={onClose}><X size={20} /></button>
         </div>
         <div className="assistant-dialog-body">
-          <div className="assistant-trust-row"><span><ShieldCheck size={14} /> Drafts need your approval</span><button onClick={() => setLanguage(language === 'English' ? 'ଓଡ଼ିଆ' : language === 'ଓଡ଼ିଆ' ? 'हिन्दी' : 'English')}><Languages size={14} /> {language}<ChevronDown size={13} /></button></div>
+          <div className="assistant-trust-row"><span><ShieldCheck size={14} /> Browser-only demo · drafts need approval</span><button onClick={() => setLanguage((current) => current === 'en-IN' ? 'or-IN' : current === 'or-IN' ? 'hi-IN' : 'en-IN')}><Languages size={14} /> {languageLabels[language]}<ChevronDown size={13} /></button></div>
+          <div className="voice-privacy-note"><Mic size={14} /><span>Microphone capture never leaves this browser in demo mode. Transcription is simulated; no audio is uploaded or retained.</span></div>
           <div className="conversation">
-            <div className="saathi-message"><span className="message-orb"><Sparkles size={13} /></span><div><p>Hi Priya — what would you like to check or record?</p><small>Business data stays tenant-secure.</small></div></div>
-            {step === 'listen' && <div className="recording-bubble"><span className="record-pulse" /><div><strong>Listening…</strong><small>00:07 · Speak naturally in {language}</small></div><Volume2 size={17} /></div>}
-            <div className="user-message"><p>{transcript || 'Type your request below.'}</p><small>Just now</small></div>
-            {step === 'draft' && <div className="saathi-message"><span className="message-orb"><Sparkles size={13} /></span><div><p>I’ve prepared an expense draft. Please review it before it is saved.</p></div></div>}
+            <div className="saathi-message"><span className="message-orb"><Sparkles size={13} /></span><div><p>Hi Priya — ask about sales, dues, stock, or prepare an expense, Udhar, or sale draft.</p><small>Only supported demo intents are handled here.</small></div></div>
+            {voiceState === 'recording' && <div className="recording-bubble"><span className="record-pulse" /><div><strong>Listening…</strong><small>{formatVoiceTimer(voiceElapsed)} · Speak naturally in {languageLabels[language]}</small></div><button className="record-stop" onClick={stopRecording}>Stop</button></div>}
+            {voiceState === 'processing' && <div className="recording-bubble processing-bubble"><Clock3 size={16} /><div><strong>Preparing demo response…</strong><small>No audio has been uploaded.</small></div></div>}
+            {voiceState === 'error' && <div className="voice-error"><AlertTriangle size={15} /><span>{voiceError}</span><button onClick={() => setVoiceState('idle')}>Dismiss</button></div>}
+            {transcript && <div className="user-message"><p>{transcript}</p><small>Just now · {result.isDemo ? 'demo request' : 'request'}</small></div>}
+            <div className="saathi-message"><span className="message-orb"><Sparkles size={13} /></span><div><p>{assistantReply}</p><small>Confidence: {result.confidence} · client-only fixture</small></div></div>
           </div>
 
-          {step === 'draft' && (
+          {result.cards.length > 0 && <DemoCards cards={result.cards} />}
+
+          {draft && !draftCancelled && (
             <div className={`draft-card ${confirmed ? 'is-confirmed' : ''}`}>
-              <div className="draft-card-head"><div><span className="draft-label">{confirmed ? 'SAVED TO BOOKS' : 'PENDING DRAFT'}</span><h3>{confirmed ? 'Expense recorded' : 'Electricity expense'}</h3></div>{confirmed ? <span className="confirmed-stamp"><CheckCircle2 size={16} /> Saved</span> : <button className="edit-draft" aria-label="Edit draft"><Pencil size={15} /></button>}</div>
+              <div className="draft-card-head"><div><span className="draft-label">{confirmed ? 'RECORDED LOCALLY' : 'PENDING DEMO DRAFT'}</span><h3>{draft.kind === 'udhar' ? 'Udhar entry' : draft.kind === 'sale' ? 'Sale draft' : 'Expense draft'}</h3></div>{confirmed ? <span className="confirmed-stamp"><CheckCircle2 size={16} /> Confirmed</span> : <span className="draft-status"><Pencil size={14} /> Editable</span>}</div>
               <div className="draft-fields">
-                <label>Description<input value="Electricity bill" readOnly /></label>
-                <label>Amount<input value={`₹${amount}`} onChange={(event) => setAmount(event.target.value.replace(/[^0-9]/g, ''))} /></label>
-                <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>Utilities</option><option>Shop operations</option><option>Other</option></select></label>
-                <label>Date<input value="17 Nov 2026" readOnly /></label>
+                <label>Description<input value={draft.description} onChange={(event) => updateDraft({ description: event.target.value })} disabled={confirmed} /></label>
+                <label>Amount<input value={String(draft.amount)} inputMode="decimal" onChange={(event) => updateDraft({ amount: Number(event.target.value.replace(/[^0-9.]/g, '')) || 0 })} disabled={confirmed} /></label>
+                <label>Category<input value={draft.category} onChange={(event) => updateDraft({ category: event.target.value })} disabled={confirmed} /></label>
+                {draft.kind === 'udhar' ? <label>Customer<input value={draft.counterparty ?? ''} onChange={(event) => updateDraft({ counterparty: event.target.value })} disabled={confirmed} /></label> : draft.kind === 'sale' ? <label>Quantity<input value={String(draft.quantity ?? 1)} inputMode="numeric" onChange={(event) => updateDraft({ quantity: Number(event.target.value.replace(/\D/g, '')) || 1 })} disabled={confirmed} /></label> : <label>Date<input value={draft.dateLabel} readOnly /></label>}
               </div>
-              <div className="draft-note"><ShieldCheck size={15} /> This action only saves after your confirmation.</div>
-              {!confirmed && <div className="draft-actions"><button className="button button-secondary"><X size={16} /> Cancel</button><button className="button button-primary" onClick={onConfirm}><Check size={16} /> Confirm ₹{Number(amount || 0).toLocaleString('en-IN')}</button></div>}
+              {validationErrors.length > 0 && <ul className="draft-errors">{validationErrors.map((error) => <li key={error}><AlertTriangle size={13} />{error}</li>)}</ul>}
+              <div className="draft-note"><ShieldCheck size={15} /> {confirmed ? 'This front-end demo updated its local state only.' : 'Nothing changes until you explicitly confirm this draft.'}</div>
+              {!confirmed && <div className="draft-actions"><button className="button button-secondary" onClick={() => { setDraftCancelled(true); setDraft((current) => current ? { ...current, status: 'CANCELLED' } : current) }}><X size={16} /> Cancel</button><button className="button button-primary" onClick={confirmDraft}><Check size={16} /> Confirm {money(draft.amount)}</button></div>}
             </div>
           )}
+          {draftCancelled && <div className="draft-cancelled"><CheckCircle2 size={16} /> Draft cancelled. Nothing was saved. <button onClick={() => runRequest(transcript || 'Add ₹1,500 electricity expense', 'typed')}>Restore draft</button></div>}
 
-          <div className="suggestion-chips"><button onClick={() => { setTranscript('What are today’s sales?'); setStep('draft') }}>Today’s sales</button><button onClick={() => { setTranscript('Who has pending Udhar?'); setStep('draft') }}>Pending Udhar</button><button onClick={() => { setTranscript('Show low stock items'); setStep('draft') }}>Low stock</button></div>
+          <div className="suggestion-chips"><button onClick={() => runRequest('What are today’s sales?', 'demo')}>Today’s sales</button><button onClick={() => runRequest('Who has pending Udhar?', 'demo')}>Pending dues</button><button onClick={() => runRequest('Show low stock items', 'demo')}>Low stock</button><button onClick={() => runRequest('Add ₹1,500 electricity expense', 'demo')}>Expense draft</button><button onClick={() => runRequest('Add ₹1,200 Udhar for Meera', 'demo')}>Udhar draft</button></div>
         </div>
         <div className="assistant-composer">
-          <button className={`mic-button ${recording ? 'is-recording' : ''}`} aria-label={recording ? 'Stop recording' : 'Start recording'} onClick={startRecording}><Mic size={18} /></button>
-          <input value={transcript} onChange={(event) => setTranscript(event.target.value)} onFocus={() => setStep('draft')} placeholder="Ask Saathi anything…" />
-          <button className="send-button" aria-label="Send request" onClick={() => setStep('draft')}><Send size={17} /></button>
+          <button className={`mic-button ${voiceState === 'recording' ? 'is-recording' : ''}`} aria-label={voiceState === 'recording' ? 'Stop recording' : 'Start microphone capture'} onClick={startRecording}><Mic size={18} /></button>
+          <input ref={composerRef} value={transcript} onChange={(event) => setTranscript(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') runRequest(transcript) }} placeholder="Ask Saathi anything…" />
+          <button className="send-button" aria-label="Send request" onClick={() => runRequest(transcript)}><Send size={17} /></button>
         </div>
       </section>
     </div>
   )
 }
 
-function AssistantWorkspace({ onConfirm, draftSaved, onAskSaathi }: { onConfirm: () => void; draftSaved: boolean; onAskSaathi: () => void }) {
+function DemoCards({ cards }: { cards: DemoCard[] }) {
+  return <div className="ai-result-cards">{cards.map((card) => <article className={`ai-result-card ${card.type}`} key={`${card.title}-${card.detail}`}><div><span>{card.title}</span>{card.value && <strong>{card.value}</strong>}<small>{card.detail}</small></div>{card.items && <ul>{card.items.map((item) => <li key={item.label}><span>{item.label}</span><b className={item.tone ?? 'neutral'}>{item.value}</b></li>)}</ul>}</article>)}</div>
+}
+
+function AssistantWorkspace({ lastSavedDraft, onAskSaathi }: { lastSavedDraft: DraftPayload | null; onAskSaathi: () => void }) {
+  const previewDraft = lastSavedDraft ?? parseDemoRequest('Add ₹1,500 electricity expense for today.', 'demo').draft
   return (
     <div className="assistant-workspace page-enter">
       <section className="page-heading">
@@ -727,22 +892,22 @@ function AssistantWorkspace({ onConfirm, draftSaved, onAskSaathi }: { onConfirm:
       </section>
       <div className="ai-workspace-grid">
         <section className="panel ai-history-panel">
-          <div className="panel-header"><div><p className="panel-kicker">Conversation</p><h2>Today with Saathi</h2></div><span className="online-label"><i /> Available</span></div>
+          <div className="panel-header"><div><p className="panel-kicker">Conversation</p><h2>Today with Saathi</h2></div><span className="online-label"><i /> Demo mode</span></div>
           <div className="ai-conversation-large">
             <div className="saathi-message"><span className="message-orb"><Sparkles size={13} /></span><div><p>Good evening, Priya. Your sales are <strong>12.8% ahead</strong> of last week.</p><small>6:12 PM</small></div></div>
             <div className="user-message"><p>“Today’s sales kitne hue?”</p><small>6:14 PM</small></div>
             <div className="saathi-message"><span className="message-orb"><Sparkles size={13} /></span><div><p>Today you’ve recorded <strong>₹18,460</strong> across 16 invoices. Would you like the payment split?</p><small>6:14 PM</small></div></div>
             <div className="user-message"><p>“Add ₹1,500 electricity expense.”</p><small>6:18 PM</small></div>
-            <div className="saathi-message"><span className="message-orb"><Sparkles size={13} /></span><div><p>{draftSaved ? 'Done — I recorded it in your expenses.' : 'I created a draft. Your approval is still needed before I save it.'}</p><small>6:18 PM</small></div></div>
+            <div className="saathi-message"><span className="message-orb"><Sparkles size={13} /></span><div><p>{lastSavedDraft ? `Done — I recorded the ${lastSavedDraft.kind} draft locally for this demo.` : 'I can prepare a draft, but your explicit approval is always required before this demo changes its local state.'}</p><small>6:18 PM</small></div></div>
           </div>
           <div className="assistant-composer embedded-composer"><button className="mic-button" aria-label="Start recording"><Mic size={18} /></button><input placeholder="Ask Saathi anything…" /><button className="send-button" aria-label="Send"><Send size={17} /></button></div>
         </section>
         <section className="ai-right-column">
-          <article className={`panel draft-preview-panel ${draftSaved ? 'is-confirmed' : ''}`}>
-            <div className="panel-header"><div><p className="panel-kicker">{draftSaved ? 'Saved safely' : 'Awaiting approval'}</p><h2>{draftSaved ? 'Expense recorded' : 'Expense draft'}</h2></div><span className={draftSaved ? 'status-chip success-chip' : 'status-chip pending-chip'}>{draftSaved ? <CheckCircle2 size={13} /> : <Clock3 size={13} />}{draftSaved ? 'Saved' : 'Pending'}</span></div>
-            <div className="preview-amount">₹1,500<span>Utilities</span></div>
-            <div className="preview-rows"><div><span>Description</span><b>Electricity bill</b></div><div><span>Date</span><b>17 Nov 2026</b></div><div><span>Source</span><b>Voice request</b></div></div>
-            {!draftSaved && <button className="button button-primary full-width" onClick={onConfirm}><Check size={16} /> Confirm expense</button>}
+          <article className={`panel draft-preview-panel ${lastSavedDraft ? 'is-confirmed' : ''}`}>
+            <div className="panel-header"><div><p className="panel-kicker">{lastSavedDraft ? 'Recorded locally' : 'Awaiting approval'}</p><h2>{lastSavedDraft ? `${lastSavedDraft.kind} recorded` : 'Expense draft'}</h2></div><span className={lastSavedDraft ? 'status-chip success-chip' : 'status-chip pending-chip'}>{lastSavedDraft ? <CheckCircle2 size={13} /> : <Clock3 size={13} />}{lastSavedDraft ? 'Confirmed' : 'Demo'}</span></div>
+            <div className="preview-amount">{previewDraft ? money(previewDraft.amount) : '—'}<span>{previewDraft?.category ?? 'Utilities'}</span></div>
+            <div className="preview-rows"><div><span>Description</span><b>{previewDraft?.description ?? 'No draft'}</b></div><div><span>Date</span><b>{previewDraft?.dateLabel ?? '—'}</b></div><div><span>Source</span><b>{lastSavedDraft ? `${lastSavedDraft.source} draft` : 'Demo fixture'}</b></div></div>
+            {!lastSavedDraft && <button className="button button-primary full-width" onClick={onAskSaathi}><Pencil size={16} /> Review in Saathi</button>}
           </article>
           <article className="panel command-panel"><p className="panel-kicker">Try asking</p><button onClick={onAskSaathi}>“How much Udhar is pending?” <ArrowRight size={15} /></button><button onClick={onAskSaathi}>“Show me low stock items” <ArrowRight size={15} /></button><button onClick={onAskSaathi}>“What did I sell today?” <ArrowRight size={15} /></button></article>
           <div className="ai-security-note"><ShieldCheck size={18} /><p><strong>Saathi does not invent financial data.</strong> It only reads what this workspace is allowed to show, and financial changes always need confirmation.</p></div>
