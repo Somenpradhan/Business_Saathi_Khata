@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import { AdminScreen, LoginScreen, SetupBusinessScreen, VerifyOtpScreen } from './AccessScreens'
 import { parseDemoRequest, validateDraft } from './demoAi'
 import type { DemoCard, DemoParseResult, DraftPayload, SupportedLanguage } from './demoAi'
+import LandingPage from './LandingPage'
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -247,7 +248,7 @@ function App() {
     return () => window.clearTimeout(timeout)
   }, [toast])
 
-  const isDashboard = location.pathname === '/' || location.pathname === '/dashboard'
+  const isDashboard = location.pathname === '/dashboard'
   const isAssistant = location.pathname === '/ai-assistant' || location.pathname === '/assistant'
   const isAdmin = location.pathname.startsWith('/admin')
   const page = pathTitles[location.pathname]
@@ -281,6 +282,7 @@ function App() {
   if (location.pathname === '/login') return <LoginScreen onNavigate={navigate} />
   if (location.pathname === '/verify-otp') return <VerifyOtpScreen onNavigate={navigate} />
   if (location.pathname === '/setup-business') return <SetupBusinessScreen onNavigate={navigate} />
+  if (location.pathname === '/') return <LandingPage onNavigate={navigate} />
 
   return (
     <div className="app-shell">
@@ -711,11 +713,13 @@ function AssistantDialog({ onClose, onConfirm, confirmedDraft }: AssistantDialog
 
   const runRequest = (request: string, source: DraftPayload['source'] = 'typed') => {
     const parsed = parseDemoRequest(request, source)
-    setTranscript(parsed.normalizedText)
-    setResult(parsed)
-    setDraft(parsed.draft)
+    const uniqueDraft = parsed.draft ? { ...parsed.draft, id: `${parsed.draft.id}-${Date.now()}` } : undefined
+    const nextResult = { ...parsed, draft: uniqueDraft }
+    setTranscript(nextResult.normalizedText)
+    setResult(nextResult)
+    setDraft(uniqueDraft)
     setDraftCancelled(false)
-    setValidationErrors(parsed.draft ? validateDraft(parsed.draft) : [])
+    setValidationErrors(uniqueDraft ? validateDraft(uniqueDraft) : [])
   }
 
   const stopRecording = () => {
