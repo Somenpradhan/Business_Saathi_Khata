@@ -41,6 +41,9 @@ import {
   Search,
   Bell,
   Calendar,
+  Smartphone,
+  Star,
+  IndianRupee,
 } from 'lucide-react'
 
 export type LandingPageProps = {
@@ -128,8 +131,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     }
   }, [])
 
-  // Interactive showcase tabs (matching SRS core modules)
-  const [activeModuleTab, setActiveModuleTab] = useState<'billing' | 'udhar' | 'inventory' | 'voice'>('billing')
+  // FAQ accordion state
   const [activeFaq, setActiveFaq] = useState<number | null>(null)
 
   // Section references for scroll effects
@@ -836,322 +838,319 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             {/* Closing " quotation mark in text-muted-foreground ml-2 */}
             <span className="text-muted-foreground ml-2 font-serif select-none">"</span>
           </div>
+        </div>
+      </section>
 
-          {/* Author row (flex items-center gap-4): Avatar image + name + role */}
+      {/* ============================================================ */}
+      {/* SECTION 3: VISUAL HOW IT WORKS & FEATURE SHOWCASE            */}
+      {/* ============================================================ */}
+      <section className="py-24 px-8 md:px-28 border-t border-border/30 bg-background relative overflow-hidden">
+        {/* Subtle dark glass radial highlight */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-white/[0.015] rounded-full blur-3xl pointer-events-none" />
+        <div className="max-w-6xl mx-auto relative z-10">
           <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="flex items-center gap-4 pt-4 border-t border-border/40 w-full"
+            transition={{ duration: 0.6 }}
+            className="text-center mb-14"
           >
-            <img
-              src="/testimonial-avatar.png"
-              alt="Brooklyn Simmons"
-              className="w-14 h-14 rounded-full border-[3px] border-foreground object-cover"
-            />
-            <div className="flex flex-col">
-              <span className="text-base font-semibold leading-7 text-foreground">
-                Brooklyn Simmons
-              </span>
-              <span className="text-sm font-normal leading-5 text-muted-foreground">
-                Product Manager · Retail Operations
-              </span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-border text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+              <Zap size={12} className="text-foreground" />
+              Easy Visual Guide
             </div>
+            <h2 className="text-3xl md:text-5xl font-medium tracking-tight text-foreground mb-3">
+              Start in <span className="font-serif italic font-normal">3 Simple Steps</span>
+            </h2>
+            <p className="text-muted-foreground text-base max-w-md mx-auto">
+              No training needed. Just follow the pictures.
+            </p>
+          </motion.div>
 
-            {/* Verified badge */}
-            <div className="ml-auto hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border text-xs text-muted-foreground">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Verified Business Saathi Shop</span>
+          {/* 3 Visual Step Cards with Pure-Black Bespoke 3D Illustrations */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-28">
+            {[
+              {
+                step: '01',
+                image: '/visual-step-1.jpg',
+                icon: Smartphone,
+                accent: 'text-sky-400 border-sky-500/30 bg-sky-500/10',
+                title: 'Open on Phone',
+                subtitle: 'Enter shop name & mobile number',
+              },
+              {
+                step: '02',
+                image: '/visual-step-2.jpg',
+                icon: Receipt,
+                accent: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
+                title: 'Scan & Send Bill',
+                subtitle: 'Make bill & send on WhatsApp',
+              },
+              {
+                step: '03',
+                image: '/visual-step-3.jpg',
+                icon: TrendingUp,
+                accent: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
+                title: 'See Daily Profit',
+                subtitle: 'Track sales, Udhar & stock live',
+              },
+            ].map((item, i) => {
+              const Icon = item.icon
+              return (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: i * 0.12 }}
+                  className="rounded-2xl border border-white/10 bg-black overflow-hidden group hover:border-white/25 transition-all duration-300 flex flex-col"
+                >
+                  <div className="relative aspect-[4/3] w-full bg-black overflow-hidden">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent pointer-events-none" />
+                    <span className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 font-mono text-xs font-semibold text-white/90">
+                      STEP {item.step}
+                    </span>
+                  </div>
+                  <div className="p-6 pt-3 flex items-center gap-4">
+                    <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${item.accent}`}>
+                      <Icon size={20} />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-foreground leading-snug">{item.title}</h3>
+                      <p className="text-xs text-muted-foreground mt-0.5">{item.subtitle}</p>
+                    </div>
+                  </div>
+                </motion.div>
+              )
+            })}
+          </div>
+
+          {/* ── VISUAL FEATURES GRID (ID="SERVICES") ── */}
+          <div id="services" className="scroll-mt-24">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="text-center mb-14"
+            >
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-border text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+                <Store size={12} className="text-foreground" />
+                Everything For Your Shop
+              </div>
+              <h2 className="text-3xl md:text-5xl font-medium tracking-tight text-foreground mb-3">
+                See How Your Shop <span className="font-serif italic font-normal">Runs</span>
+              </h2>
+              <p className="text-muted-foreground text-base max-w-md mx-auto">
+                Tap any card to open that tool right away.
+              </p>
+            </motion.div>
+
+            {/* 2x2 Visual Feature Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-14">
+              {[
+                {
+                  image: '/visual-pos.jpg',
+                  icon: Receipt,
+                  badge: 'POS BILLING',
+                  title: 'Fast Counter Billing',
+                  summary: 'Scan items, print thermal bills & share on WhatsApp in seconds.',
+                  chips: ['3-Sec Bill', 'WhatsApp Share', 'Thermal Print'],
+                  actionLabel: 'Create New Bill',
+                  route: '/billing/new',
+                  accentText: 'text-emerald-400',
+                  accentBadge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+                },
+                {
+                  image: '/visual-udhar.jpg',
+                  icon: Wallet,
+                  badge: 'SMART UDHAR',
+                  title: 'Digital Khata Ledger',
+                  summary: 'Replace paper notebooks. Track customer dues with auto WhatsApp reminders.',
+                  chips: ['Auto Reminders', 'Credit Limit', 'Full History'],
+                  actionLabel: 'Open Udhar Khata',
+                  route: '/udhar',
+                  accentText: 'text-amber-400',
+                  accentBadge: 'bg-amber-500/10 text-amber-300 border-amber-500/25',
+                },
+                {
+                  image: '/visual-inventory.jpg',
+                  icon: Package,
+                  badge: 'STOCK CONTROL',
+                  title: 'Live Stock & Alerts',
+                  summary: 'Stock updates automatically on every bill. Get alerts before items run out.',
+                  chips: ['Low-Stock Bell', 'Barcode Scan', 'Auto Deduct'],
+                  actionLabel: 'Check Stock',
+                  route: '/inventory',
+                  accentText: 'text-sky-400',
+                  accentBadge: 'bg-sky-500/10 text-sky-300 border-sky-500/25',
+                },
+                {
+                  image: '/visual-voice.jpg',
+                  icon: Mic,
+                  badge: 'VOICE AI',
+                  title: 'Speak in Your Language',
+                  summary: 'Speak in Odia, Hindi, or English. Saathi makes the bill or expense card for you.',
+                  chips: ['Odia & Hindi', 'Tap to Confirm', 'Zero Typing'],
+                  actionLabel: 'Try Voice Assistant',
+                  route: '/ai-assistant',
+                  accentText: 'text-purple-400',
+                  accentBadge: 'bg-purple-500/10 text-purple-300 border-purple-500/25',
+                },
+              ].map((card, i) => {
+                const Icon = card.icon
+                return (
+                  <motion.div
+                    key={card.badge}
+                    initial={{ opacity: 0, y: 24 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.5, delay: i * 0.08 }}
+                    onClick={() => handleNavigate(card.route)}
+                    className="rounded-2xl border border-white/10 bg-black overflow-hidden group hover:border-white/30 transition-all duration-300 cursor-pointer flex flex-col"
+                  >
+                    {/* 16:9 Pure Black 3D Visual */}
+                    <div className="relative aspect-video w-full bg-black overflow-hidden">
+                      <img
+                        src={card.image}
+                        alt={card.title}
+                        className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent pointer-events-none" />
+                      <div className={`absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border backdrop-blur-md text-[11px] font-semibold tracking-wider ${card.accentBadge}`}>
+                        <Icon size={12} />
+                        <span>{card.badge}</span>
+                      </div>
+                    </div>
+
+                    {/* Minimal Shopkeeper-Friendly Card Content */}
+                    <div className="p-6 pt-3 flex-1 flex flex-col justify-between space-y-4">
+                      <div>
+                        <h3 className="text-xl font-semibold text-foreground">{card.title}</h3>
+                        <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{card.summary}</p>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap gap-2">
+                          {card.chips.map((chip) => (
+                            <span
+                              key={chip}
+                              className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-neutral-300"
+                            >
+                              {chip}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className={`inline-flex items-center gap-2 text-sm font-semibold ${card.accentText} group-hover:translate-x-1 transition-transform`}>
+                          <span>{card.actionLabel}</span>
+                          <ArrowRight size={14} />
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* ── VISUAL STATS BAR ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="rounded-2xl border border-white/10 bg-card/80 p-6 md:p-8"
+          >
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-0 md:divide-x divide-white/10">
+              {[
+                { icon: Store, color: 'text-sky-400 bg-sky-500/10 border-sky-500/20', value: '500+', label: 'Active Shops' },
+                { icon: Receipt, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', value: '50K+', label: 'Bills Created' },
+                { icon: IndianRupee, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20', value: '₹2Cr+', label: 'Sales Tracked' },
+                { icon: Star, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20', value: '4.9/5', label: 'Shopkeeper Rating' },
+              ].map((stat, i) => {
+                const Icon = stat.icon
+                return (
+                  <div key={i} className="flex flex-col items-center text-center px-4">
+                    <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center mb-3 ${stat.color}`}>
+                      <Icon size={20} />
+                    </div>
+                    <span className="text-2xl md:text-3xl font-bold text-foreground">{stat.value}</span>
+                    <span className="text-xs text-muted-foreground mt-1 uppercase tracking-wider font-medium">{stat.label}</span>
+                  </div>
+                )
+              })}
             </div>
           </motion.div>
         </div>
       </section>
 
       {/* ============================================================ */}
-      {/* SECTION 3: SRS CORE MODULES & LIVE ANALYTICS SHOWCASE        */}
-      {/* ============================================================ */}
-      <section id="services" className="py-28 px-8 md:px-28 border-t border-border/30 bg-card/40 relative">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-border text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
-                <Store size={12} className="text-foreground" />
-                Complete SRS Business Platform
-              </div>
-              <h2 className="text-3xl md:text-5xl font-medium tracking-tight text-foreground">
-                Every business moment. One clear overview.
-              </h2>
-            </div>
-            <p className="text-muted-foreground max-w-md text-sm md:text-base leading-relaxed">
-              Replacing notebooks, fragmented spreadsheets, and cash drawer chaos with synchronized billing, inventory, Udhar khata, and multilingual AI.
-            </p>
-          </div>
-
-          {/* Interactive Feature Tabs */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 p-1.5 rounded-xl bg-card border border-border mb-10">
-            <button
-              onClick={() => setActiveModuleTab('billing')}
-              className={`py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
-                activeModuleTab === 'billing'
-                  ? 'bg-foreground text-background shadow'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
-              }`}
-            >
-              <Receipt size={16} />
-              <span>POS & Invoicing</span>
-            </button>
-            <button
-              onClick={() => setActiveModuleTab('udhar')}
-              className={`py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
-                activeModuleTab === 'udhar'
-                  ? 'bg-foreground text-background shadow'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
-              }`}
-            >
-              <Wallet size={16} />
-              <span>Smart Udhar Khata</span>
-            </button>
-            <button
-              onClick={() => setActiveModuleTab('inventory')}
-              className={`py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
-                activeModuleTab === 'inventory'
-                  ? 'bg-foreground text-background shadow'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
-              }`}
-            >
-              <Package size={16} />
-              <span>Stock & Inventory</span>
-            </button>
-            <button
-              onClick={() => setActiveModuleTab('voice')}
-              className={`py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
-                activeModuleTab === 'voice'
-                  ? 'bg-foreground text-background shadow'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
-              }`}
-            >
-              <Mic size={16} />
-              <span>Saathi Voice AI</span>
-            </button>
-          </div>
-
-          {/* Feature Tab Content Preview */}
-          <div className="rounded-2xl border border-border bg-card p-6 md:p-10 shadow-2xl">
-            {activeModuleTab === 'billing' && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
-                <div className="lg:col-span-1 space-y-4">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">SRS Module 04</div>
-                  <h3 className="text-2xl font-semibold text-foreground">Fast Counter POS & GST Invoicing</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    Cashier searches products by barcode or name, adjusts quantities, applies discounts, and generates compliant GST (CGST/SGST) or Non-GST bills in 3 seconds.
-                  </p>
-                  <ul className="space-y-2 text-sm text-foreground/90 pt-2">
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Instant thermal print & PDF download</li>
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> 1-tap WhatsApp bill sharing to customer</li>
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Automatic stock deduction on invoice confirm</li>
-                  </ul>
-                  <button
-                    onClick={() => handleNavigate('/billing/new')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-foreground underline-offset-4 hover:underline pt-2"
-                  >
-                    Launch New Bill POS <ArrowRight size={14} />
-                  </button>
-                </div>
-                <div className="lg:col-span-2 rounded-xl bg-black/80 border border-border p-6 font-mono text-xs space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-border/60">
-                    <span className="text-muted-foreground">INVOICE PREVIEW :: #INV-0421 · CASHIER_DESK</span>
-                    <span className="text-emerald-400 font-semibold">PAID · UPI</span>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between py-1.5 border-b border-border/40 text-foreground">
-                      <span>Amul Taaza Milk 500ml (3 pkt × ₹27)</span>
-                      <span>₹81.00</span>
-                    </div>
-                    <div className="flex justify-between py-1.5 border-b border-border/40 text-foreground">
-                      <span>Fortune Sunflower Oil 1L (2 pouch × ₹145)</span>
-                      <span>₹290.00</span>
-                    </div>
-                    <div className="flex justify-between py-1.5 border-b border-border/40 text-foreground">
-                      <span>Aashirvaad Shudh Chakki Atta 5kg (1 bag × ₹265)</span>
-                      <span>₹265.00</span>
-                    </div>
-                  </div>
-                  <div className="pt-2 flex justify-between text-sm font-bold text-foreground font-sans">
-                    <span>Total Amount (incl. 5% GST)</span>
-                    <span className="text-emerald-400">₹636.00</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeModuleTab === 'udhar' && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
-                <div className="lg:col-span-1 space-y-4">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">SRS Module 05</div>
-                  <h3 className="text-2xl font-semibold text-foreground">Smart Udhar Khata Ledger</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    Never forget who owes you money. Record partial payments, track balance history, and send polite WhatsApp reminders without awkward confrontation.
-                  </p>
-                  <ul className="space-y-2 text-sm text-foreground/90 pt-2">
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Complete credit & repayment history</li>
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Automated WhatsApp payment links</li>
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Customer credit limit guard</li>
-                  </ul>
-                  <button
-                    onClick={() => handleNavigate('/udhar')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-foreground underline-offset-4 hover:underline pt-2"
-                  >
-                    Open Udhar Ledger <ArrowRight size={14} />
-                  </button>
-                </div>
-                <div className="lg:col-span-2 rounded-xl bg-black/80 border border-border p-6 font-mono text-xs space-y-3">
-                  <div className="flex justify-between text-muted-foreground pb-2 border-b border-border/60">
-                    <span>CUSTOMER :: MEERA SAHU (BALASORE)</span>
-                    <span className="text-amber-400 font-semibold">DUE: ₹6,800</span>
-                  </div>
-                  <div className="space-y-2 text-[11px]">
-                    <div className="flex justify-between p-2 rounded bg-white/[0.02] border border-border/40">
-                      <span>09 Nov · Monthly Grocery Bill (#INV-0398)</span>
-                      <span className="text-foreground">+ ₹8,000</span>
-                    </div>
-                    <div className="flex justify-between p-2 rounded bg-white/[0.02] border border-border/40">
-                      <span>14 Nov · Cash Repayment (Received)</span>
-                      <span className="text-emerald-400">− ₹1,200</span>
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-lg bg-white/[0.02] border border-border/40 flex items-center justify-between">
-                    <span className="text-muted-foreground">Next automated WhatsApp reminder scheduled:</span>
-                    <span className="text-foreground font-semibold">Tomorrow 10:00 AM</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeModuleTab === 'inventory' && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
-                <div className="lg:col-span-1 space-y-4">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">SRS Module 06</div>
-                  <h3 className="text-2xl font-semibold text-foreground">Real-Time Stock & Threshold Alerts</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    Stock levels decrease automatically with every sales invoice and increase on supplier purchase entry. Set reorder levels so you never run out of fast-moving staples.
-                  </p>
-                  <ul className="space-y-2 text-sm text-foreground/90 pt-2">
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Stock-in, stock-out and waste audit logs</li>
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> High-margin vs slow-moving insights</li>
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Barcode scan & quick manual stock audit</li>
-                  </ul>
-                  <button
-                    onClick={() => handleNavigate('/inventory')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-foreground underline-offset-4 hover:underline pt-2"
-                  >
-                    View Stock Catalogue <ArrowRight size={14} />
-                  </button>
-                </div>
-                <div className="lg:col-span-2 rounded-xl bg-black/80 border border-border p-6 font-mono text-xs space-y-3">
-                  <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 flex items-center justify-between">
-                    <span className="text-rose-400">ALERT: Fortune Sunflower Oil 1L below threshold</span>
-                    <span className="text-white bg-rose-500/30 px-2 py-0.5 rounded text-[10px]">4 left (min 12)</span>
-                  </div>
-                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between">
-                    <span className="text-amber-400">WARNING: Tata Salt 1kg reorder point reached</span>
-                    <span className="text-white bg-amber-500/30 px-2 py-0.5 rounded text-[10px]">7 left (min 15)</span>
-                  </div>
-                  <div className="p-3 rounded-lg bg-white/[0.02] border border-border/40 flex items-center justify-between text-muted-foreground">
-                    <span>TOTAL CATALOGUE: 156 products tracked</span>
-                    <span className="text-emerald-400">IN SYNC</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeModuleTab === 'voice' && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
-                <div className="lg:col-span-1 space-y-4">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">SRS Module 11</div>
-                  <h3 className="text-2xl font-semibold text-foreground">Multilingual Voice AI (Odia, Hindi, EN)</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    Shopkeepers speak naturally in Odia, Hindi, or English. Saathi understands intent, prepares a structured draft, and asks for confirmation before saving to books.
-                  </p>
-                  <ul className="space-y-2 text-sm text-foreground/90 pt-2">
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Odia: "Aji electricity bill pain 1500 tanka kharcha hela"</li>
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Hindi: "Ramesh ne 500 rupaye ka udhar liya"</li>
-                    <li className="flex items-center gap-2"><Check size={16} className="text-foreground" /> Strict confirmation rule: no accidental writes</li>
-                  </ul>
-                  <button
-                    onClick={() => handleNavigate('/ai-assistant')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-foreground underline-offset-4 hover:underline pt-2"
-                  >
-                    Open Voice AI Workspace <ArrowRight size={14} />
-                  </button>
-                </div>
-                <div className="lg:col-span-2 rounded-xl bg-black/80 border border-border p-6 font-mono text-xs space-y-3">
-                  <div className="flex justify-between text-muted-foreground pb-2 border-b border-border/60">
-                    <span>SPOKEN VOICE QUERY :: ODIA DIALECT (BALASORE)</span>
-                    <span className="text-emerald-400 font-semibold">EXTRACTED</span>
-                  </div>
-                  <div className="p-3 rounded bg-white/[0.03] border border-border text-foreground">
-                    "Aji electricity bill pain 1500 tanka kharcha hela."
-                  </div>
-                  <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 space-y-1">
-                    <div className="text-emerald-400 font-semibold">STRUCTURED DRAFT CREATED:</div>
-                    <div className="text-muted-foreground">Intent: CREATE_EXPENSE · Category: electricity · Amount: ₹1,500</div>
-                    <div className="text-[10px] text-white pt-1">Prompting user: "Add ₹1,500 as an electricity expense for today? [Confirm / Edit]"</div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================ */}
-      {/* SECTION 4: FREQUENTLY ASKED QUESTIONS                       */}
+      {/* SECTION 4: VISUAL QUICK ANSWERS (FAQ)                       */}
       {/* ============================================================ */}
       <section className="py-24 px-8 md:px-28 border-t border-border/30 bg-background">
         <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-14">
+          <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-medium tracking-tight text-foreground mb-3">
-              Frequently Answered Questions
+              Common Questions
             </h2>
             <p className="text-muted-foreground text-sm">
-              Answers for shop owners and accountants migrating to Briskode Business Saathi.
+              Quick answers in simple words.
             </p>
           </div>
 
           <div className="space-y-3">
             {[
               {
-                q: 'Can I use Business Saathi on both my mobile phone and computer?',
-                a: 'Yes! Business Saathi is fully synchronized. You can create invoices on the shop counter desktop and check your day-end sales, inventory, and Udhar balances on your mobile phone from home in real time.',
+                icon: Smartphone,
+                iconColor: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
+                q: 'Can I use this on both mobile and shop computer?',
+                a: 'Yes! Bill customers on your shop computer and check daily sales, stock, and Udhar live from your mobile phone at home.',
               },
               {
-                q: 'How does the AI assistant handle voice in Odia and Hindi?',
-                a: 'Saathi AI is tuned specifically for regional retail vocabulary in Odia (ଓଡ଼ିଆ), Hindi (हिन्दी), and Indian English. When you speak an expense or Udhar, Saathi creates a draft on screen and asks for your confirmation before anything touches your financial books.',
+                icon: Mic,
+                iconColor: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
+                q: 'Does Voice AI understand Odia and Hindi?',
+                a: 'Yes. Speak naturally in Odia, Hindi, or English. Saathi shows a clean preview card on screen and saves only after you tap Confirm.',
               },
               {
-                q: 'Is my business and financial data isolated from other shops?',
-                a: 'Absolutely. Business Saathi is built on a multi-tenant PostgreSQL architecture with strict tenant isolation. Shop A can never see or access records belonging to Shop B.',
+                icon: Lock,
+                iconColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+                q: 'Is my shop data private and safe?',
+                a: 'Yes. Every shop account is completely separate and encrypted. No other shop can ever see your bills, stock, or customer list.',
               },
               {
-                q: 'How much does Briskode Business Saathi cost?',
-                a: 'You can get started completely free with full access to daily billing and inventory. Premium plans with unlimited staff accounts and automated WhatsApp reminders start at just ₹99/month.',
+                icon: IndianRupee,
+                iconColor: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+                q: 'How much does it cost to start?',
+                a: 'Free to start with daily billing and inventory. Paid plans with unlimited staff & automated WhatsApp reminders start at ₹99/month.',
               },
             ].map((faq, index) => {
               const isOpen = activeFaq === index
+              const Icon = faq.icon
               return (
                 <div
                   key={index}
-                  className="rounded-xl border border-border bg-card overflow-hidden transition-colors"
+                  className="rounded-xl border border-white/10 bg-card overflow-hidden transition-colors"
                 >
                   <button
                     onClick={() => setActiveFaq(isOpen ? null : index)}
-                    className="w-full py-4 px-6 text-left flex items-center justify-between gap-4 focus:outline-none"
+                    className="w-full py-4 px-5 text-left flex items-center justify-between gap-4 focus:outline-none"
                   >
-                    <span className="text-base font-medium text-foreground">{faq.q}</span>
+                    <div className="flex items-center gap-3.5">
+                      <div className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${faq.iconColor}`}>
+                        <Icon size={16} />
+                      </div>
+                      <span className="text-base font-medium text-foreground">{faq.q}</span>
+                    </div>
                     <ChevronDown
                       size={18}
-                      className={`text-muted-foreground transition-transform duration-200 ${
+                      className={`text-muted-foreground shrink-0 transition-transform duration-200 ${
                         isOpen ? 'rotate-180 text-foreground' : ''
                       }`}
                     />
@@ -1163,7 +1162,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="px-6 pb-5 text-sm text-muted-foreground leading-relaxed border-t border-border/40 pt-3"
+                        className="px-5 pb-5 pl-[4.25rem] text-sm text-muted-foreground leading-relaxed border-t border-border/40 pt-3"
                       >
                         {faq.a}
                       </motion.div>
@@ -1189,7 +1188,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </p>
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
-              onClick={() => handleNavigate('/dashboard')}
+              onClick={() => {
+                setAuthMode('signin')
+                setSignInOpen(true)
+              }}
               className="bg-foreground text-background rounded-full px-8 py-3.5 text-base font-semibold hover:bg-neutral-200 transition-colors shadow-2xl focus:outline-none"
             >
               Start Free Workspace
