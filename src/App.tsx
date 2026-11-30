@@ -36,6 +36,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { LandingPage } from './LandingPage'
+import { api, isBackendConfigured } from './lib/api'
 
 // Currency formatter for Indian Rupees
 const formatINR = (val: number) =>
@@ -245,6 +246,26 @@ export default function App() {
     setTimeout(() => setToastMessage(null), 3500)
   }
 
+  // Hydrate business data from MongoDB backend when VITE_API_BASE_URL is configured
+  useEffect(() => {
+    if (!isBackendConfigured) return
+    let active = true
+    ;(async () => {
+      const [remoteProducts, remoteCustomers, remoteInvoices] = await Promise.all([
+        api.products.list(),
+        api.customers.list(),
+        api.invoices.list(),
+      ])
+      if (!active) return
+      if (remoteProducts && remoteProducts.length > 0) setProducts(remoteProducts)
+      if (remoteCustomers && remoteCustomers.length > 0) setCustomers(remoteCustomers)
+      if (remoteInvoices && remoteInvoices.length > 0) setInvoices(remoteInvoices)
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
+
   // Synchronize route paths
   useEffect(() => {
     if (location.pathname === '/billing/new' || location.pathname === '/billing') setActiveTab('billing')
@@ -346,6 +367,10 @@ export default function App() {
     setLastInvoiceNumber(nextNumber)
     setCart([])
     setViewingInvoice(newInvoice)
+    void api.invoices.create({
+      ...newInvoice,
+      customerId: paymentMode === 'Udhar' ? selectedCustomerId : undefined,
+    })
     showToast(`Invoice #INV-0${nextNumber} generated! Stock deducted and recorded.`)
   }
 
@@ -353,6 +378,7 @@ export default function App() {
     setProducts((prev) =>
       prev.map((p) => (p.id === productId ? { ...p, stock: p.stock + qty } : p))
     )
+    void api.products.restock(productId, qty)
     const p = products.find((x) => x.id === productId)
     showToast(`Restocked ${p?.name ?? 'product'}: +${qty} units added.`)
   }
@@ -403,6 +429,7 @@ export default function App() {
 
   const confirmVoiceDraft = () => {
     if (!activeVoiceIntent) return
+    void api.voice.confirm(activeVoiceIntent)
     if (activeVoiceIntent.intent === 'CREATE_EXPENSE') {
       showToast(`✓ Expense confirmed: ₹${activeVoiceIntent.amount} saved for ${activeVoiceIntent.category}`)
     } else if (activeVoiceIntent.intent === 'RECORD_UDHAR') {
@@ -1664,6 +1691,7 @@ export default function App() {
                     setCustomers((prev) =>
                       prev.map((c) => (c.id === custId ? { ...c, totalDue: Math.max(0, c.totalDue - repaymentAmount) } : c))
                     )
+                    void api.customers.repay(custId, repaymentAmount)
                     showToast(`Repayment of ₹${repaymentAmount} recorded for ${repaymentCustomer.name}`)
                     setRepaymentCustomer(null)
                   }}

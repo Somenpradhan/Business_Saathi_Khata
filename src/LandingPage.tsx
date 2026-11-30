@@ -45,6 +45,7 @@ import {
   Star,
   IndianRupee,
 } from 'lucide-react'
+import { api } from './lib/api'
 
 export type LandingPageProps = {
   onNavigate?: (to: string) => void
@@ -1310,8 +1311,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 </div>
               ) : (
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault()
+                    await api.auth.loginOrRegister(authPhone, authMode)
                     setAuthSuccess(true)
                     setTimeout(() => {
                       setSignInOpen(false)
@@ -1420,8 +1422,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 </div>
               ) : (
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault()
+                    await api.contact.submitInquiry(contactForm)
                     setContactSent(true)
                   }}
                   className="space-y-4"
