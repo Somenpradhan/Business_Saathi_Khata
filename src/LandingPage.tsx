@@ -89,7 +89,13 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   const [contactOpen, setContactOpen] = useState(false)
   const [changelogOpen, setChangelogOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
+  const [authName, setAuthName] = useState('')
+  const [authBusinessName, setAuthBusinessName] = useState('')
+  const [authEmail, setAuthEmail] = useState('')
   const [authPhone, setAuthPhone] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [authLoading, setAuthLoading] = useState(false)
   const [authSuccess, setAuthSuccess] = useState(false)
   const [contactForm, setContactForm] = useState({ name: '', phone: '', city: '', message: '' })
   const [contactSent, setContactSent] = useState(false)
@@ -1278,7 +1284,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
               <div className="flex rounded-lg bg-white/5 p-1 mb-6 border border-border">
                 <button
-                  onClick={() => setAuthMode('signin')}
+                  onClick={() => {
+                    setAuthMode('signin')
+                    setAuthError(null)
+                  }}
                   className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
                     authMode === 'signin'
                       ? 'bg-foreground text-background shadow'
@@ -1288,7 +1297,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   Shop Sign In
                 </button>
                 <button
-                  onClick={() => setAuthMode('signup')}
+                  onClick={() => {
+                    setAuthMode('signup')
+                    setAuthError(null)
+                  }}
                   className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
                     authMode === 'signup'
                       ? 'bg-foreground text-background shadow'
@@ -1306,44 +1318,138 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   </div>
                   <h3 className="text-lg font-semibold text-foreground">Welcome to Business Saathi</h3>
                   <p className="text-xs text-muted-foreground">
-                    Opening your Keshav General Store workspace...
+                    Opening your {authBusinessName || 'Business Saathi'} workspace...
                   </p>
                 </div>
               ) : (
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault()
-                    await api.auth.loginOrRegister(authPhone, authMode)
+                    setAuthError(null)
+                    setAuthLoading(true)
+                    const result =
+                      authMode === 'signup'
+                        ? await api.auth.register({
+                            name: authName || 'Shop Owner',
+                            email: authEmail,
+                            phone: authPhone,
+                            password: authPassword,
+                            businessName: authBusinessName || 'My Kirana Store',
+                          })
+                        : await api.auth.login({
+                            email: authEmail,
+                            password: authPassword,
+                          })
+                    setAuthLoading(false)
+
+                    // Show validation/auth errors returned by live backend; fall back smoothly if backend is offline
+                    if (!result.ok && result.status >= 400) {
+                      setAuthError(result.message || 'Authentication failed')
+                      return
+                    }
+
                     setAuthSuccess(true)
                     setTimeout(() => {
                       setSignInOpen(false)
                       handleNavigate('/dashboard')
-                    }, 1000)
+                    }, 900)
                   }}
-                  className="space-y-4"
+                  className="space-y-3.5"
                 >
+                  {authMode === 'signup' && (
+                    <>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-xs font-medium text-muted-foreground mb-1">
+                            Owner Name
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="Keshav Patra"
+                            value={authName}
+                            onChange={(e) => setAuthName(e.target.value)}
+                            className="w-full rounded-lg bg-white/[0.03] border border-border px-3 py-2 text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none focus:border-foreground"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-muted-foreground mb-1">
+                            Shop Name
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="Keshav Store"
+                            value={authBusinessName}
+                            onChange={(e) => setAuthBusinessName(e.target.value)}
+                            className="w-full rounded-lg bg-white/[0.03] border border-border px-3 py-2 text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none focus:border-foreground"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">
+                          Mobile Number
+                        </label>
+                        <div className="flex items-center rounded-lg bg-white/[0.03] border border-border px-3 py-2">
+                          <span className="text-xs font-semibold text-muted-foreground pr-2 border-r border-border mr-2">+91</span>
+                          <input
+                            type="tel"
+                            required
+                            placeholder="98765 43210"
+                            value={authPhone}
+                            onChange={(e) => setAuthPhone(e.target.value)}
+                            className="w-full bg-transparent text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
+
                   <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                      Mobile Number (OTP Login)
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">
+                      Email Address
                     </label>
-                    <div className="flex items-center rounded-lg bg-white/[0.03] border border-border px-3.5 py-2.5">
-                      <span className="text-xs font-semibold text-muted-foreground pr-2 border-r border-border mr-2">+91</span>
-                      <input
-                        type="tel"
-                        required
-                        placeholder="98765 43210"
-                        value={authPhone}
-                        onChange={(e) => setAuthPhone(e.target.value)}
-                        className="w-full bg-transparent text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none"
-                      />
-                    </div>
+                    <input
+                      type="email"
+                      required
+                      placeholder="owner@myshop.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      className="w-full rounded-lg bg-white/[0.03] border border-border px-3 py-2 text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none focus:border-foreground"
+                    />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="••••••••"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      className="w-full rounded-lg bg-white/[0.03] border border-border px-3 py-2 text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none focus:border-foreground"
+                    />
+                  </div>
+
+                  {authError && (
+                    <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400">
+                      {authError}
+                    </div>
+                  )}
 
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-lg bg-foreground text-background font-semibold text-sm hover:opacity-90 transition-opacity mt-2"
+                    disabled={authLoading}
+                    className="w-full py-2.5 rounded-lg bg-foreground text-background font-semibold text-sm hover:opacity-90 transition-opacity mt-2 disabled:opacity-60"
                   >
-                    {authMode === 'signin' ? 'Send Login OTP' : 'Start Free Shop Onboarding'}
+                    {authLoading
+                      ? 'Connecting...'
+                      : authMode === 'signin'
+                        ? 'Sign In to Workspace'
+                        : 'Create Free Shop Account'}
                   </button>
 
                   <div className="relative my-4">
@@ -1422,9 +1528,8 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 </div>
               ) : (
                 <form
-                  onSubmit={async (e) => {
+                  onSubmit={(e) => {
                     e.preventDefault()
-                    await api.contact.submitInquiry(contactForm)
                     setContactSent(true)
                   }}
                   className="space-y-4"

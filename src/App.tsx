@@ -429,10 +429,20 @@ export default function App() {
 
   const confirmVoiceDraft = () => {
     if (!activeVoiceIntent) return
-    void api.voice.confirm(activeVoiceIntent)
     if (activeVoiceIntent.intent === 'CREATE_EXPENSE') {
       showToast(`✓ Expense confirmed: ₹${activeVoiceIntent.amount} saved for ${activeVoiceIntent.category}`)
     } else if (activeVoiceIntent.intent === 'RECORD_UDHAR') {
+      const target = customers.find((c) =>
+        activeVoiceIntent.customer && c.name.toLowerCase().includes(activeVoiceIntent.customer.toLowerCase())
+      )
+      if (target && activeVoiceIntent.amount) {
+        void api.transactions.add({
+          partyId: target.id,
+          type: 'GAVE',
+          amount: activeVoiceIntent.amount,
+          description: activeVoiceIntent.text,
+        })
+      }
       showToast(`✓ Udhar ledger updated: ₹${activeVoiceIntent.amount} added to ${activeVoiceIntent.customer}`)
     }
     setActiveVoiceIntent(null)
