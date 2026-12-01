@@ -87,7 +87,6 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   const [servicesOpen, setServicesOpen] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
-  const [changelogOpen, setChangelogOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
   const [authName, setAuthName] = useState('')
   const [authBusinessName, setAuthBusinessName] = useState('')
@@ -468,24 +467,6 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           style={{ opacity: heroTextOpacity }}
           className="relative z-20 flex flex-col items-center text-center mt-16 md:mt-20 px-4 max-w-4xl mx-auto"
         >
-          {/* Tag pill: A "liquid glass" styled pill (.liquid-glass) with inner "New" badge + text */}
-          <motion.button
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0 }}
-            onClick={() => setChangelogOpen(true)}
-            className="liquid-glass inline-flex items-center gap-2 px-3 py-2 rounded-lg mb-6 cursor-pointer hover:bg-white/[0.03] transition-all group focus:outline-none"
-            aria-label="Say Hello to Saathi AI Voice v3.2 release notes"
-          >
-            <span className="bg-foreground text-background rounded-md text-sm font-medium px-2 py-0.5">
-              New
-            </span>
-            <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground/90 transition-colors">
-              Say Hello to Corewave v3.2 · Saathi Voice AI
-            </span>
-            <ArrowRight size={13} className="text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-          </motion.button>
-
           {/* Title: text-5xl md:text-7xl, tracking-[-2px], font-medium, leading-tight md:leading-[1.15] mb-3. Text: "Your Insights." / "One Clear Overview." — the word "Overview" is in Instrument Serif italic */}
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -1603,74 +1584,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       </AnimatePresence>
 
       {/* ============================================================ */}
-      {/* MODAL 3: SAATHI AI VOICE v3.2 RELEASE NOTES                 */}
+      {/* CINEMATIC FLASH OPEN / HYPERSPACE PORTAL TRANSITION         */}
       {/* ============================================================ */}
       <AnimatePresence>
-        {changelogOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-lg rounded-2xl bg-card border border-border p-6 md:p-8 shadow-2xl text-foreground"
-            >
-              <button
-                onClick={() => setChangelogOpen(false)}
-                className="absolute top-4 right-4 p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5"
-                aria-label="Close dialog"
-              >
-                <X size={18} />
-              </button>
-
-              <div className="flex items-center gap-2 mb-2">
-                <span className="bg-foreground text-background rounded-md text-xs font-medium px-2 py-0.5">
-                  Saathi Voice AI v3.2
-                </span>
-                <span className="text-xs text-muted-foreground">Release Notes</span>
-              </div>
-              <h3 className="text-xl font-bold tracking-tight text-foreground mb-4">
-                Hands-Free Retail Operations
-              </h3>
-
-              <div className="space-y-4 text-xs text-muted-foreground">
-                <div className="p-3 rounded-lg bg-white/[0.02] border border-border space-y-1">
-                  <div className="font-semibold text-foreground">🎙️ Multilingual Odia & Hindi ASR Engine</div>
-                  <p>Specially calibrated for local Indian retail accents, product names (Atta, Dal, Mustard Oil), and shop terminology.</p>
-                </div>
-                <div className="p-3 rounded-lg bg-white/[0.02] border border-border space-y-1">
-                  <div className="font-semibold text-foreground">🛡️ Strict Draft & Confirmation Barrier</div>
-                  <p>In accordance with the financial SRS, no record is saved blindly. Saathi displays a draft card and requires tap or verbal confirmation.</p>
-                </div>
-                <div className="p-3 rounded-lg bg-white/[0.02] border border-border space-y-1">
-                  <div className="font-semibold text-foreground">⚡ Instant POS Voice Shortcuts</div>
-                  <p>Say "Bill 2 packets of milk to Ramesh" to automatically populate the active cashier invoice.</p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end gap-2">
-                <button
-                  onClick={() => {
-                    setChangelogOpen(false)
-                    handleNavigate('/ai-assistant')
-                  }}
-                  className="px-4 py-2 rounded-lg border border-border text-foreground text-xs font-semibold hover:bg-white/5"
-                >
-                  Test Voice Workspace
-                </button>
-                <button
-                  onClick={() => setChangelogOpen(false)}
-                  className="px-4 py-2 rounded-lg bg-foreground text-background text-xs font-semibold hover:opacity-90"
-                >
-                  Got it
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-
-        {/* ============================================================ */}
-        {/* CINEMATIC FLASH OPEN / HYPERSPACE PORTAL TRANSITION         */}
-        {/* ============================================================ */}
         {isWarpEntering && (
           <motion.div
             initial={{ opacity: 0 }}
