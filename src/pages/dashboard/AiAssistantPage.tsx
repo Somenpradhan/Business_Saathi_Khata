@@ -24,7 +24,7 @@ export function AiAssistantPage() {
           Saathi Multilingual Voice Assistant
         </h2>
         <p className="text-xs text-neutral-400 max-w-lg mx-auto">
-          Spoken intelligence in Odia, Hindi, and English. Eliminates physical typing while protecting ledger integrity through explicit confirmation.
+          Spoken intelligence in English, Hindi, and Odia. Eliminates physical typing while protecting ledger integrity through explicit confirmation.
         </p>
       </div>
 
@@ -35,7 +35,7 @@ export function AiAssistantPage() {
 
         <div>
           <h3 className="text-base font-semibold text-white">
-            {isVoiceRecording ? 'Listening in Odia / Hindi / English...' : 'Speak or Select a Business Scenario'}
+            {isVoiceRecording ? 'Listening in English / Hindi / Odia...' : 'Speak or Select a Business Scenario'}
           </h3>
           <p className="text-xs text-neutral-400 mt-1">
             Click any sample command below to simulate realistic shopkeeper speech input
@@ -50,10 +50,10 @@ export function AiAssistantPage() {
 
         <div className="flex flex-wrap justify-center gap-3">
           <button
-            onClick={() => handleVoiceTrigger('Aji electricity bill pain 1500 tanka kharcha hela', 'Odia')}
+            onClick={() => handleVoiceTrigger('What was today total sales revenue?', 'English')}
             className="px-4 py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors flex items-center gap-2 shadow-sm"
           >
-            <Mic size={14} /> Odia: Electricity Bill (ଓଡ଼ିଆ)
+            <Mic size={14} /> English: Query Sales
           </button>
           <button
             onClick={() => handleVoiceTrigger('Ramesh ne 500 rupaye ka udhar liya', 'Hindi')}
@@ -62,10 +62,10 @@ export function AiAssistantPage() {
             <Mic size={14} /> Hindi: Record Udhar (हिन्दी)
           </button>
           <button
-            onClick={() => handleVoiceTrigger('What was today total sales revenue?', 'English')}
+            onClick={() => handleVoiceTrigger('Aji electricity bill pain 1500 tanka kharcha hela', 'Odia')}
             className="px-4 py-2.5 rounded-xl border border-white/20 text-white text-xs font-semibold hover:bg-white/5 transition-colors flex items-center gap-2"
           >
-            <Mic size={14} /> English: Query Sales
+            <Mic size={14} /> Odia: Electricity Bill (ଓଡ଼ିଆ)
           </button>
         </div>
       </div>

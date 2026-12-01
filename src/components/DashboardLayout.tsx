@@ -25,7 +25,7 @@ const NAV_ITEMS = [
   { id: 'billing', path: '/billing/new', matches: ['/billing', '/billing/new'], label: 'Billing POS', title: 'Billing POS Desk', icon: Receipt, badge: 'Fast' },
   { id: 'udhar', path: '/udhar', label: 'Smart Udhar', title: 'Smart Udhar Ledger', icon: Wallet, badge: '4 Due' },
   { id: 'inventory', path: '/inventory', matches: ['/inventory', '/products'], label: 'Inventory', title: 'Inventory & Stockroom', icon: Package, badge: '3 Low' },
-  { id: 'voice', path: '/ai-assistant', matches: ['/ai-assistant', '/assistant'], label: 'Saathi Voice AI', title: 'Saathi Voice AI Assistant', icon: Mic, badge: 'Odia/Hi' },
+  { id: 'voice', path: '/ai-assistant', matches: ['/ai-assistant', '/assistant'], label: 'Saathi Voice AI', title: 'Saathi Voice AI Assistant', icon: Mic, badge: 'EN/Hi/Od' },
   { id: 'reports', path: '/reports', label: 'Reports & P&L', title: 'Reports & P&L', icon: Layers },
   { id: 'admin', path: '/admin/dashboard', matches: ['/admin', '/admin/dashboard'], label: 'Super Admin', title: 'Super Admin Panel', icon: ShieldCheck },
 ]

@@ -13,7 +13,7 @@ export function SmartUdharPage() {
             <Wallet size={20} /> Smart Udhar Khata Ledger
           </h2>
           <p className="text-xs text-neutral-400 mt-0.5">
-            Track customer credit, record partial repayments, and dispatch polite WhatsApp reminders in Odia, Hindi, or English.
+            Track customer credit, record partial repayments, and dispatch polite WhatsApp reminders in English, Hindi, or Odia.
           </p>
         </div>
         <div className="text-right">

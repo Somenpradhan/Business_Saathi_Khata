@@ -180,7 +180,7 @@ export function OverviewPage() {
                 <h3 className="text-sm font-semibold text-white">Saathi Voice AI</h3>
               </div>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-neutral-300 font-mono">
-                Odia · Hindi · EN
+                EN · Hindi · Odia
               </span>
             </div>
 
@@ -190,10 +190,10 @@ export function OverviewPage() {
 
             <div className="space-y-2 mt-4">
               <button
-                onClick={() => handleVoiceTrigger('Aji electricity bill pain 1500 tanka kharcha hela', 'Odia')}
+                onClick={() => handleVoiceTrigger('What was today total sales revenue?', 'English')}
                 className="w-full text-left p-2.5 rounded-xl border border-white/10 bg-neutral-900 hover:border-white/30 text-xs text-neutral-300 hover:text-white transition-all flex items-center justify-between group"
               >
-                <span className="truncate">"Aji electricity bill pain 1500 tanka kharcha hela" (ଓଡ଼ିଆ)</span>
+                <span className="truncate">"What was today total sales revenue?" (EN)</span>
                 <ArrowRight size={13} className="text-neutral-500 group-hover:text-white" />
               </button>
               <button
@@ -201,6 +201,13 @@ export function OverviewPage() {
                 className="w-full text-left p-2.5 rounded-xl border border-white/10 bg-neutral-900 hover:border-white/30 text-xs text-neutral-300 hover:text-white transition-all flex items-center justify-between group"
               >
                 <span className="truncate">"Ramesh ne 500 rupaye ka udhar liya" (हिन्दी)</span>
+                <ArrowRight size={13} className="text-neutral-500 group-hover:text-white" />
+              </button>
+              <button
+                onClick={() => handleVoiceTrigger('Aji electricity bill pain 1500 tanka kharcha hela', 'Odia')}
+                className="w-full text-left p-2.5 rounded-xl border border-white/10 bg-neutral-900 hover:border-white/30 text-xs text-neutral-300 hover:text-white transition-all flex items-center justify-between group"
+              >
+                <span className="truncate">"Aji electricity bill pain 1500 tanka kharcha hela" (ଓଡ଼ିଆ)</span>
                 <ArrowRight size={13} className="text-neutral-500 group-hover:text-white" />
               </button>
             </div>
