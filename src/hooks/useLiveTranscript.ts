@@ -4,7 +4,7 @@ export type SpeechLanguage = 'auto' | 'en' | 'hi' | 'or'
 
 export type SpeechStatus = 'idle' | 'connecting' | 'listening' | 'processing' | 'error'
 
-export type SpeechEngine = 'instant' | 'whisper'
+export type SpeechEngine = 'whisper' | 'instant'
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string
@@ -48,11 +48,15 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return win.SpeechRecognition || win.webkitSpeechRecognition || null
 }
 
-function getHttpBaseUrl(): string {
-  const wsUrl =
+function getWsUrl(): string {
+  return (
     (import.meta.env.VITE_SPEECH_WS_URL as string | undefined) ||
     'ws://127.0.0.1:8000/ws/transcribe'
-  return wsUrl
+  )
+}
+
+function getHttpBaseUrl(): string {
+  return getWsUrl()
     .replace(/^wss:/i, 'https:')
     .replace(/^ws:/i, 'http:')
     .replace(/\/ws\/transcribe.*$/, '')
@@ -61,8 +65,19 @@ function getHttpBaseUrl(): string {
 function toRecognitionLocale(language: SpeechLanguage): string {
   if (language === 'en') return 'en-IN'
   if (language === 'or') return 'or-IN'
-  // hi-IN recognizes both Hindi and Indian English mixed phrases cleanly
   return 'hi-IN'
+}
+
+function computePcmLevel(buffer: ArrayBuffer): number {
+  const samples = new Int16Array(buffer)
+  if (!samples.length) return 0
+  let sumSq = 0
+  for (let i = 0; i < samples.length; i++) {
+    const normalized = samples[i] / 32768
+    sumSq += normalized * normalized
+  }
+  const rms = Math.sqrt(sumSq / samples.length)
+  return Math.min(100, Math.round(rms * 650))
 }
 
 export function useLiveTranscript() {
@@ -72,10 +87,9 @@ export function useLiveTranscript() {
   const [status, setStatus] = useState<SpeechStatus>('idle')
   const [detectedLanguage, setDetectedLanguage] = useState('')
   const [isTranslating, setIsTranslating] = useState(false)
+  const [micLevel, setMicLevel] = useState(0)
   const [error, setError] = useState('')
-  const [engine, setEngine] = useState<SpeechEngine>(() =>
-    getSpeechRecognitionCtor() ? 'instant' : 'whisper'
-  )
+  const [engine, setEngine] = useState<SpeechEngine>('whisper')
 
   const wsRef = useRef<WebSocket | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -90,14 +104,27 @@ export function useLiveTranscript() {
   const shouldKeepListeningRef = useRef(false)
   const activeLanguageRef = useRef<SpeechLanguage>('auto')
   const pendingTranslationsRef = useRef(0)
+  const interimRef = useRef('')
+  const recognitionWatchdogRef = useRef<number | null>(null)
+  const meterTimerRef = useRef<number | null>(null)
 
   const cleanup = useCallback(() => {
     shouldKeepListeningRef.current = false
+    interimRef.current = ''
     setInterimText('')
+    setMicLevel(0)
 
     if (flushTimerRef.current !== null) {
       window.clearTimeout(flushTimerRef.current)
       flushTimerRef.current = null
+    }
+    if (recognitionWatchdogRef.current !== null) {
+      window.clearTimeout(recognitionWatchdogRef.current)
+      recognitionWatchdogRef.current = null
+    }
+    if (meterTimerRef.current !== null) {
+      window.clearInterval(meterTimerRef.current)
+      meterTimerRef.current = null
     }
     flushSentRef.current = false
 
@@ -117,12 +144,10 @@ export function useLiveTranscript() {
 
     const socket = wsRef.current
     wsRef.current = null
-
     if (socket) {
       socket.onmessage = null
       socket.onerror = null
       socket.onclose = null
-
       if (
         socket.readyState === WebSocket.OPEN ||
         socket.readyState === WebSocket.CONNECTING
@@ -182,19 +207,14 @@ export function useLiveTranscript() {
         if (translated) {
           setText((previous) => `${previous} ${translated}`.trim())
         }
-      } catch (err) {
-        // Append original text if backend translation fails temporarily, and surface notice
+      } catch {
+        // Preserve recognized text in box if HTTP translation is offline
         setText((previous) => `${previous} ${clean}`.trim())
-        setError(
-          err instanceof Error
-            ? `${err.message} — verify FastAPI is running on port 8000`
-            : 'FastAPI translation request failed'
-        )
       } finally {
         pendingTranslationsRef.current = Math.max(0, pendingTranslationsRef.current - 1)
         if (pendingTranslationsRef.current === 0) {
           setIsTranslating(false)
-          if (!shouldKeepListeningRef.current) {
+          if (!shouldKeepListeningRef.current && !wsRef.current) {
             setStatus('idle')
           }
         }
@@ -203,112 +223,40 @@ export function useLiveTranscript() {
     []
   )
 
-  const startInstantRecognition = useCallback(
-    (language: SpeechLanguage) => {
-      const RecognitionCtor = getSpeechRecognitionCtor()
-      if (!RecognitionCtor) {
-        return false
-      }
-
-      shouldKeepListeningRef.current = true
-      activeLanguageRef.current = language
-      setStatus('connecting')
-      setError('')
-      setInterimText('')
-
-      const launchRecognizer = () => {
-        if (!shouldKeepListeningRef.current) return
-        const rec = new RecognitionCtor()
-        rec.continuous = true
-        rec.interimResults = true
-        rec.lang = toRecognitionLocale(activeLanguageRef.current)
-        recognitionRef.current = rec
-
-        rec.onstart = () => {
-          if (shouldKeepListeningRef.current) {
-            setStatus('listening')
-          }
-        }
-
-        rec.onresult = (event: SpeechRecognitionEventLike) => {
-          let interim = ''
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const result = event.results[i]
-            const chunk = result[0]?.transcript || ''
-            if (result.isFinal) {
-              void translateAndAppend(chunk, activeLanguageRef.current)
-            } else {
-              interim += chunk
-            }
-          }
-          setInterimText(interim.trim())
-        }
-
-        rec.onerror = (event: SpeechRecognitionErrorEventLike) => {
-          if (event.error === 'no-speech' || event.error === 'aborted') {
-            return
-          }
-          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-            shouldKeepListeningRef.current = false
-            setError('Microphone permission denied. Allow microphone access in your browser.')
-            setStatus('error')
-            return
-          }
-          setError(`Speech recognition notice: ${event.error}`)
-        }
-
-        rec.onend = () => {
-          setInterimText('')
-          if (shouldKeepListeningRef.current) {
-            // Keep continuous listening alive until user clicks Stop
-            window.setTimeout(() => launchRecognizer(), 150)
-          } else if (pendingTranslationsRef.current === 0) {
-            setStatus('idle')
-          }
-        }
-
-        try {
-          rec.start()
-        } catch {
-          if (shouldKeepListeningRef.current) {
-            setStatus('error')
-            setError('Could not start browser speech recognition')
-          }
-        }
-      }
-
-      launchRecognizer()
-      return true
-    },
-    [translateAndAppend]
-  )
-
   const startWhisperWebSocket = useCallback(
-    async (language: SpeechLanguage) => {
-      if (wsRef.current) return
+    async (language: SpeechLanguage): Promise<boolean> => {
+      if (wsRef.current) return true
 
-      // Faster-Whisper supports auto, en, hi; map 'or' to 'auto'
-      const whisperLang = language === 'or' ? 'auto' : language
-
+      setEngine('whisper')
       setStatus('connecting')
       setError('')
       setDetectedLanguage('')
       setIsTranslating(false)
       flushSentRef.current = false
 
-      const wsUrl =
-        import.meta.env.VITE_SPEECH_WS_URL || 'ws://127.0.0.1:8000/ws/transcribe'
-      const socket = new WebSocket(`${wsUrl}?language=${whisperLang}`)
-
+      const wsUrl = getWsUrl()
+      const socket = new WebSocket(`${wsUrl}?language=${language}`)
       wsRef.current = socket
+
+      let opened = false
 
       try {
         await new Promise<void>((resolve, reject) => {
-          socket.onopen = () => resolve()
+          const timeoutId = window.setTimeout(() => {
+            reject(new Error('FastAPI speech server connection timed out'))
+          }, 3000)
+
+          socket.onopen = () => {
+            opened = true
+            window.clearTimeout(timeoutId)
+            resolve()
+          }
           socket.onerror = () => {
-            reject(new Error('Cannot connect to FastAPI'))
+            window.clearTimeout(timeoutId)
+            reject(new Error('Cannot connect to FastAPI speech server'))
           }
           socket.onclose = () => {
+            window.clearTimeout(timeoutId)
             reject(new Error('Speech connection closed'))
           }
         })
@@ -352,6 +300,10 @@ export function useLiveTranscript() {
           }
         }
 
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Microphone requires http://localhost:5173 or HTTPS')
+        }
+
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
@@ -363,7 +315,7 @@ export function useLiveTranscript() {
 
         if (wsRef.current !== socket) {
           stream.getTracks().forEach((t) => t.stop())
-          return
+          return false
         }
 
         streamRef.current = stream
@@ -392,6 +344,7 @@ export function useLiveTranscript() {
 
         processor.port.onmessage = (event) => {
           if (event.data instanceof ArrayBuffer) {
+            setMicLevel(computePcmLevel(event.data))
             if (socket.readyState === WebSocket.OPEN) {
               if (socket.bufferedAmount > 512000) {
                 setError('Speech server is overloaded')
@@ -412,30 +365,214 @@ export function useLiveTranscript() {
 
         await context.resume()
         setStatus('listening')
+        return true
       } catch (err) {
         cleanup()
+        if (!opened) {
+          // Signal caller so it can fall back to browser SpeechRecognition if available
+          return false
+        }
         setError(err instanceof Error ? err.message : 'Microphone could not start')
         setStatus('error')
+        return true
       }
     },
     [cleanup]
   )
 
+  const startInstantRecognition = useCallback(
+    (language: SpeechLanguage, onFallbackToWhisper?: () => void) => {
+      const RecognitionCtor = getSpeechRecognitionCtor()
+      if (!RecognitionCtor) {
+        return false
+      }
+
+      setEngine('instant')
+      shouldKeepListeningRef.current = true
+      activeLanguageRef.current = language
+      interimRef.current = ''
+      setStatus('connecting')
+      setError('')
+      setInterimText('')
+
+      let gotAnyResult = false
+
+      // Also open a passive mic level meter so user sees live mic input and watchdog knows speech occurred
+      let audibleSpeechFrames = 0
+      void navigator.mediaDevices
+        ?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+        .then((stream) => {
+          if (!shouldKeepListeningRef.current) {
+            stream.getTracks().forEach((t) => t.stop())
+            return
+          }
+          streamRef.current = stream
+          const ctx = new AudioContext()
+          contextRef.current = ctx
+          const src = ctx.createMediaStreamSource(stream)
+          const analyser = ctx.createAnalyser()
+          analyser.fftSize = 512
+          src.connect(analyser)
+          sourceRef.current = src
+          const buf = new Float32Array(analyser.fftSize)
+          meterTimerRef.current = window.setInterval(() => {
+            analyser.getFloatTimeDomainData(buf)
+            let sum = 0
+            for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i]
+            const rms = Math.sqrt(sum / buf.length)
+            const lvl = Math.min(100, Math.round(rms * 650))
+            setMicLevel(lvl)
+            if (lvl >= 6) audibleSpeechFrames += 1
+          }, 120)
+        })
+        .catch(() => {})
+
+      if (onFallbackToWhisper) {
+        recognitionWatchdogRef.current = window.setTimeout(() => {
+          if (shouldKeepListeningRef.current && !gotAnyResult && audibleSpeechFrames >= 3) {
+            cleanup()
+            onFallbackToWhisper()
+          }
+        }, 4500)
+      }
+
+      const launchRecognizer = () => {
+        if (!shouldKeepListeningRef.current) return
+        const rec = new RecognitionCtor()
+        rec.continuous = true
+        rec.interimResults = true
+        rec.lang = toRecognitionLocale(activeLanguageRef.current)
+        recognitionRef.current = rec
+
+        rec.onstart = () => {
+          if (shouldKeepListeningRef.current) {
+            setStatus('listening')
+          }
+        }
+
+        rec.onresult = (event: SpeechRecognitionEventLike) => {
+          gotAnyResult = true
+          if (recognitionWatchdogRef.current !== null) {
+            window.clearTimeout(recognitionWatchdogRef.current)
+            recognitionWatchdogRef.current = null
+          }
+
+          let interim = ''
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const result = event.results[i]
+            const chunk = result[0]?.transcript || ''
+            if (result.isFinal) {
+              interimRef.current = ''
+              void translateAndAppend(chunk, activeLanguageRef.current)
+            } else {
+              interim += chunk
+            }
+          }
+          const cleanInterim = interim.trim()
+          interimRef.current = cleanInterim
+          setInterimText(cleanInterim)
+        }
+
+        rec.onerror = (event: SpeechRecognitionErrorEventLike) => {
+          if (event.error === 'no-speech' || event.error === 'aborted') {
+            return
+          }
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            cleanup()
+            setError('Microphone permission denied. Allow microphone access in your browser.')
+            setStatus('error')
+            return
+          }
+          if (
+            onFallbackToWhisper &&
+            (event.error === 'network' ||
+              event.error === 'language-not-supported' ||
+              event.error === 'audio-capture')
+          ) {
+            cleanup()
+            onFallbackToWhisper()
+            return
+          }
+          setError(`Speech recognition error: ${event.error}`)
+        }
+
+        rec.onend = () => {
+          const leftover = interimRef.current.trim()
+          interimRef.current = ''
+          setInterimText('')
+          if (leftover) {
+            void translateAndAppend(leftover, activeLanguageRef.current)
+          }
+          if (shouldKeepListeningRef.current) {
+            window.setTimeout(() => launchRecognizer(), 150)
+          } else if (pendingTranslationsRef.current === 0) {
+            cleanup()
+            setStatus('idle')
+          }
+        }
+
+        try {
+          rec.start()
+        } catch {
+          if (onFallbackToWhisper) {
+            cleanup()
+            onFallbackToWhisper()
+            return
+          }
+          if (shouldKeepListeningRef.current) {
+            cleanup()
+            setStatus('error')
+            setError('Could not start browser speech recognition')
+          }
+        }
+      }
+
+      launchRecognizer()
+      return true
+    },
+    [cleanup, translateAndAppend]
+  )
+
   const start = useCallback(
-    async (language: SpeechLanguage = 'auto', selectedEngine: SpeechEngine = engine) => {
-      if (selectedEngine === 'instant' && getSpeechRecognitionCtor()) {
+    async (language: SpeechLanguage = 'auto') => {
+      cleanup()
+
+      // Odia is not in Whisper's native language set: try browser or-IN first, fall back to Whisper auto
+      if (language === 'or' && getSpeechRecognitionCtor()) {
+        startInstantRecognition('or', () => {
+          void startWhisperWebSocket('auto').then((ok) => {
+            if (!ok) {
+              setError('Could not connect to FastAPI speech server or browser Odia speech recognition.')
+              setStatus('error')
+            }
+          })
+        })
+        return
+      }
+
+      // Primary path: local/FastAPI Faster-Whisper WebSocket works across Chrome, Edge, Brave, Firefox
+      const wsStarted = await startWhisperWebSocket(language)
+      if (wsStarted) {
+        return
+      }
+
+      // Fallback when FastAPI WebSocket is unavailable (e.g. frontend-only preview)
+      if (getSpeechRecognitionCtor()) {
         startInstantRecognition(language)
         return
       }
-      await startWhisperWebSocket(language)
+
+      setError(
+        `Cannot connect to FastAPI speech server (${getWsUrl()}). Start the FastAPI backend on port 8000.`
+      )
+      setStatus('error')
     },
-    [engine, startInstantRecognition, startWhisperWebSocket]
+    [cleanup, startInstantRecognition, startWhisperWebSocket]
   )
 
   const stop = useCallback(() => {
     if (recognitionRef.current || shouldKeepListeningRef.current) {
       shouldKeepListeningRef.current = false
-      setInterimText('')
       try {
         recognitionRef.current?.stop()
       } catch {
@@ -444,8 +581,15 @@ export function useLiveTranscript() {
       if (pendingTranslationsRef.current > 0) {
         setStatus('processing')
       } else {
+        cleanup()
         setStatus('idle')
       }
+      return
+    }
+
+    if (status === 'connecting') {
+      cleanup()
+      setStatus('idle')
       return
     }
 
@@ -453,6 +597,7 @@ export function useLiveTranscript() {
 
     setStatus('processing')
     setIsTranslating(true)
+    setMicLevel(0)
     processorRef.current?.port.postMessage('flush')
 
     flushTimerRef.current = window.setTimeout(() => {
@@ -462,7 +607,7 @@ export function useLiveTranscript() {
         wsRef.current.send('flush')
       }
     }, 250)
-  }, [status])
+  }, [cleanup, status])
 
   useEffect(() => {
     return () => cleanup()
@@ -476,10 +621,9 @@ export function useLiveTranscript() {
     status,
     detectedLanguage,
     isTranslating,
+    micLevel,
     error,
     engine,
-    setEngine,
-    supportsInstant: Boolean(getSpeechRecognitionCtor()),
     start,
     stop,
   }

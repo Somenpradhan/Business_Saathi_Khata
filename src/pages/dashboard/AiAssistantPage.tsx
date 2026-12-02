@@ -60,8 +60,8 @@ export function AiAssistantPage() {
         <div className="flex justify-center">
           <motion.button
             type="button"
-            onClick={() => (isListening ? live.stop() : void live.start(language, live.engine))}
-            disabled={isBusy}
+            onClick={() => (isListening || live.status === 'connecting' ? live.stop() : void live.start(language))}
+            disabled={live.status === 'processing'}
             aria-label={isListening ? 'Stop Listening' : 'Start Listening'}
             animate={isListening ? { scale: [1, 1.08, 1] } : { scale: 1 }}
             transition={{
@@ -128,7 +128,7 @@ export function AiAssistantPage() {
         <div className="flex flex-wrap justify-center gap-3">
           <button
             type="button"
-            onClick={() => void live.start(language, live.engine)}
+            onClick={() => void live.start(language)}
             disabled={isListening || isBusy}
             className="flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
           >
@@ -139,7 +139,7 @@ export function AiAssistantPage() {
           <button
             type="button"
             onClick={live.stop}
-            disabled={!isListening}
+            disabled={!isListening && live.status !== 'connecting'}
             className="flex items-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-40"
           >
             <Square size={14} />
@@ -147,12 +147,27 @@ export function AiAssistantPage() {
           </button>
         </div>
 
-        {/* BACKEND STATUS & LIVE INTERIM PREVIEW */}
-        <div className="text-center text-xs text-neutral-500 space-y-1.5">
+        {/* BACKEND STATUS & LIVE MIC INPUT */}
+        <div className="text-center text-xs text-neutral-500 space-y-2">
           <div>
             Status: {live.status}
             {live.detectedLanguage ? ` · Detected: ${live.detectedLanguage.toUpperCase()} → EN` : ''}
           </div>
+          {isListening && (
+            <div className="mx-auto max-w-xs space-y-1">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-900 border border-white/10">
+                <div
+                  className="h-full bg-white transition-all duration-100"
+                  style={{ width: `${Math.max(4, live.micLevel)}%` }}
+                />
+              </div>
+              <div className="text-[11px] text-neutral-400">
+                {live.micLevel > 2
+                  ? `Microphone signal detected (${live.micLevel}%)`
+                  : 'Waiting for voice input — speak into your microphone'}
+              </div>
+            </div>
+          )}
           {live.interimText && (
             <div className="rounded-lg border border-white/10 bg-neutral-900/80 px-3 py-2 text-xs text-neutral-300 max-w-md mx-auto">
               Hearing: <span className="italic text-white">{live.interimText}</span>
@@ -163,9 +178,9 @@ export function AiAssistantPage() {
               Translating "{live.lastHeardText}" → English...
             </div>
           )}
-          {live.engine === 'whisper' && (live.isTranslating || isBusy) && (
+          {live.engine === 'whisper' && (live.isTranslating || live.status === 'processing') && (
             <div className="text-amber-400">
-              Translating audio segment on CPU — please wait a few seconds...
+              Translating speech segment to English...
             </div>
           )}
         </div>
