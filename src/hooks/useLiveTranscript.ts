@@ -107,8 +107,10 @@ export function useLiveTranscript() {
   const interimRef = useRef('')
   const recognitionWatchdogRef = useRef<number | null>(null)
   const meterTimerRef = useRef<number | null>(null)
+  const sessionIdRef = useRef(0)
 
   const cleanup = useCallback(() => {
+    sessionIdRef.current += 1
     shouldKeepListeningRef.current = false
     interimRef.current = ''
     setInterimText('')
@@ -171,7 +173,9 @@ export function useLiveTranscript() {
       void contextRef.current.close().catch(() => {})
       contextRef.current = null
     }
-    setIsTranslating(false)
+    if (pendingTranslationsRef.current === 0) {
+      setIsTranslating(false)
+    }
   }, [])
 
   const translateAndAppend = useCallback(
@@ -227,6 +231,7 @@ export function useLiveTranscript() {
     async (language: SpeechLanguage): Promise<boolean> => {
       if (wsRef.current) return true
 
+      const mySession = sessionIdRef.current
       setEngine('whisper')
       setStatus('connecting')
       setError('')
@@ -261,8 +266,23 @@ export function useLiveTranscript() {
           }
         })
 
+        if (mySession !== sessionIdRef.current || wsRef.current !== socket) {
+          socket.close()
+          return false
+        }
+
         socket.onmessage = (event: MessageEvent) => {
-          const message = JSON.parse(event.data)
+          let message: {
+            type?: string
+            text?: string
+            source_language?: string
+            message?: string
+          }
+          try {
+            message = JSON.parse(event.data)
+          } catch {
+            return
+          }
 
           if (message.type === 'processing') {
             setIsTranslating(true)
@@ -313,7 +333,7 @@ export function useLiveTranscript() {
           },
         })
 
-        if (wsRef.current !== socket) {
+        if (mySession !== sessionIdRef.current || wsRef.current !== socket) {
           stream.getTracks().forEach((t) => t.stop())
           return false
         }
@@ -367,9 +387,10 @@ export function useLiveTranscript() {
         setStatus('listening')
         return true
       } catch (err) {
+        const cancelled = mySession !== sessionIdRef.current
         cleanup()
-        if (!opened) {
-          // Signal caller so it can fall back to browser SpeechRecognition if available
+        if (cancelled || !opened) {
+          // Return false if user cancelled during connect, or to fall back to SpeechRecognition
           return false
         }
         setError(err instanceof Error ? err.message : 'Microphone could not start')
@@ -387,6 +408,7 @@ export function useLiveTranscript() {
         return false
       }
 
+      const mySession = sessionIdRef.current
       setEngine('instant')
       shouldKeepListeningRef.current = true
       activeLanguageRef.current = language
@@ -402,13 +424,14 @@ export function useLiveTranscript() {
       void navigator.mediaDevices
         ?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         .then((stream) => {
-          if (!shouldKeepListeningRef.current) {
+          if (!shouldKeepListeningRef.current || mySession !== sessionIdRef.current) {
             stream.getTracks().forEach((t) => t.stop())
             return
           }
           streamRef.current = stream
           const ctx = new AudioContext()
           contextRef.current = ctx
+          void ctx.resume().catch(() => {})
           const src = ctx.createMediaStreamSource(stream)
           const analyser = ctx.createAnalyser()
           analyser.fftSize = 512
@@ -429,7 +452,12 @@ export function useLiveTranscript() {
 
       if (onFallbackToWhisper) {
         recognitionWatchdogRef.current = window.setTimeout(() => {
-          if (shouldKeepListeningRef.current && !gotAnyResult && audibleSpeechFrames >= 3) {
+          if (
+            mySession === sessionIdRef.current &&
+            shouldKeepListeningRef.current &&
+            !gotAnyResult &&
+            audibleSpeechFrames >= 3
+          ) {
             cleanup()
             onFallbackToWhisper()
           }
@@ -485,6 +513,7 @@ export function useLiveTranscript() {
           }
           if (
             onFallbackToWhisper &&
+            mySession === sessionIdRef.current &&
             (event.error === 'network' ||
               event.error === 'language-not-supported' ||
               event.error === 'audio-capture')
@@ -514,7 +543,7 @@ export function useLiveTranscript() {
         try {
           rec.start()
         } catch {
-          if (onFallbackToWhisper) {
+          if (onFallbackToWhisper && mySession === sessionIdRef.current) {
             cleanup()
             onFallbackToWhisper()
             return
@@ -536,12 +565,14 @@ export function useLiveTranscript() {
   const start = useCallback(
     async (language: SpeechLanguage = 'auto') => {
       cleanup()
+      const mySession = sessionIdRef.current
 
       // Odia is not in Whisper's native language set: try browser or-IN first, fall back to Whisper auto
       if (language === 'or' && getSpeechRecognitionCtor()) {
         startInstantRecognition('or', () => {
+          const fallbackSession = sessionIdRef.current
           void startWhisperWebSocket('auto').then((ok) => {
-            if (!ok) {
+            if (!ok && fallbackSession === sessionIdRef.current) {
               setError('Could not connect to FastAPI speech server or browser Odia speech recognition.')
               setStatus('error')
             }
@@ -552,7 +583,7 @@ export function useLiveTranscript() {
 
       // Primary path: local/FastAPI Faster-Whisper WebSocket works across Chrome, Edge, Brave, Firefox
       const wsStarted = await startWhisperWebSocket(language)
-      if (wsStarted) {
+      if (wsStarted || mySession !== sessionIdRef.current) {
         return
       }
 
@@ -573,15 +604,16 @@ export function useLiveTranscript() {
   const stop = useCallback(() => {
     if (recognitionRef.current || shouldKeepListeningRef.current) {
       shouldKeepListeningRef.current = false
-      try {
-        recognitionRef.current?.stop()
-      } catch {
-        // Ignore if already stopped
+      const leftover = interimRef.current.trim()
+      interimRef.current = ''
+      setInterimText('')
+      if (leftover) {
+        void translateAndAppend(leftover, activeLanguageRef.current)
       }
+      cleanup()
       if (pendingTranslationsRef.current > 0) {
         setStatus('processing')
       } else {
-        cleanup()
         setStatus('idle')
       }
       return
@@ -595,6 +627,12 @@ export function useLiveTranscript() {
 
     if (status !== 'listening') return
 
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      cleanup()
+      setStatus('idle')
+      return
+    }
+
     setStatus('processing')
     setIsTranslating(true)
     setMicLevel(0)
@@ -606,8 +644,15 @@ export function useLiveTranscript() {
         flushSentRef.current = true
         wsRef.current.send('flush')
       }
+      // Safety net so UI never hangs indefinitely if socket stalls silently
+      flushTimerRef.current = window.setTimeout(() => {
+        if (wsRef.current) {
+          cleanup()
+          setStatus('idle')
+        }
+      }, 60000)
     }, 250)
-  }, [cleanup, status])
+  }, [cleanup, status, translateAndAppend])
 
   useEffect(() => {
     return () => cleanup()

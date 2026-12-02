@@ -62,7 +62,7 @@ export function AiAssistantPage() {
             type="button"
             onClick={() => (isListening || live.status === 'connecting' ? live.stop() : void live.start(language))}
             disabled={live.status === 'processing'}
-            aria-label={isListening ? 'Stop Listening' : 'Start Listening'}
+            aria-label={isListening || live.status === 'connecting' ? 'Stop Listening' : 'Start Listening'}
             animate={isListening ? { scale: [1, 1.08, 1] } : { scale: 1 }}
             transition={{
               duration: 1.5,
@@ -180,7 +180,7 @@ export function AiAssistantPage() {
           )}
           {live.engine === 'whisper' && (live.isTranslating || live.status === 'processing') && (
             <div className="text-amber-400">
-              Translating speech segment to English...
+              Translating speech segment to English (takes ~15–25s on CPU)...
             </div>
           )}
         </div>
