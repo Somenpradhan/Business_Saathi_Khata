@@ -49,8 +49,8 @@ export function AiAssistantPage() {
         </h2>
 
         <p className="text-sm text-neutral-400 max-w-lg mx-auto">
-          Speak in English, Hindi, or another supported language.
-          Saathi converts your voice into English text.
+          Speak continuously in English, Hindi, or Odia.
+          Saathi recognizes your speech and appends live English translation below.
         </p>
       </div>
 
@@ -58,49 +58,52 @@ export function AiAssistantPage() {
       <div className="rounded-2xl border border-white/10 bg-neutral-950 p-5 md:p-8 space-y-6">
         {/* MICROPHONE */}
         <div className="flex justify-center">
-          <motion.div
+          <motion.button
+            type="button"
+            onClick={() => (isListening ? live.stop() : void live.start(language, live.engine))}
+            disabled={isBusy}
+            aria-label={isListening ? 'Stop Listening' : 'Start Listening'}
             animate={isListening ? { scale: [1, 1.08, 1] } : { scale: 1 }}
             transition={{
               duration: 1.5,
               repeat: isListening ? Infinity : 0,
             }}
-            className={`flex h-24 w-24 items-center justify-center rounded-full border ${
+            className={`flex h-24 w-24 items-center justify-center rounded-full border transition-colors cursor-pointer disabled:opacity-60 ${
               isListening
                 ? 'border-red-500/40 bg-red-500/10'
-                : 'border-white/10 bg-neutral-900'
+                : 'border-white/10 bg-neutral-900 hover:border-white/30'
             }`}
           >
             <Mic
               size={36}
               className={isListening ? 'text-red-400' : 'text-white'}
             />
-          </motion.div>
+          </motion.button>
         </div>
 
         {/* STATUS */}
         <div className="text-center space-y-2">
           <h3 className="text-lg font-semibold text-white">
             {isListening
-              ? 'Listening to your voice...'
+              ? 'Listening continuously...'
               : isBusy
-                ? 'Processing audio...'
+                ? 'Translating audio...'
                 : 'Start Speaking'}
           </h3>
 
           <p className="text-xs text-neutral-400">
-            Speak continuously. English text will appear below
-            after each processed audio segment.
+            Speak in English, Hindi, or Odia. Translated English text appends continuously without erasing earlier notes.
           </p>
 
           {isListening && (
             <p role="status" className="text-xs font-medium text-red-400">
-              ● Microphone is active
+              ● Microphone is active — click Stop Listening when finished
             </p>
           )}
         </div>
 
-        {/* LANGUAGE SELECTOR */}
-        <div className="flex flex-col items-center gap-2">
+        {/* LANGUAGE & ENGINE SELECTORS */}
+        <div className="flex flex-col items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-neutral-300">
             <Languages size={16} />
             Spoken Language
@@ -114,10 +117,40 @@ export function AiAssistantPage() {
             }
             className="w-full max-w-xs rounded-xl border border-white/20 bg-neutral-900 px-4 py-3 text-sm text-white outline-none"
           >
-            <option value="auto">Auto Detect</option>
+            <option value="auto">Auto Detect (English / Hindi)</option>
             <option value="en">English</option>
-            <option value="hi">Hindi</option>
+            <option value="hi">Hindi (हिन्दी)</option>
+            <option value="or">Odia (ଓଡ଼ିଆ)</option>
           </select>
+
+          {live.supportsInstant && (
+            <div className="inline-flex rounded-xl border border-white/10 bg-neutral-900 p-1 text-xs">
+              <button
+                type="button"
+                disabled={isListening || isBusy}
+                onClick={() => live.setEngine('instant')}
+                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                  live.engine === 'instant'
+                    ? 'bg-white text-black'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                Real-Time (EN · HI · OD)
+              </button>
+              <button
+                type="button"
+                disabled={isListening || isBusy}
+                onClick={() => live.setEngine('whisper')}
+                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                  live.engine === 'whisper'
+                    ? 'bg-white text-black'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                Whisper Offline
+              </button>
+            </div>
+          )}
 
           <p className="text-xs text-neutral-500">Output language: English</p>
         </div>
@@ -126,7 +159,7 @@ export function AiAssistantPage() {
         <div className="flex flex-wrap justify-center gap-3">
           <button
             type="button"
-            onClick={() => void live.start(language)}
+            onClick={() => void live.start(language, live.engine)}
             disabled={isListening || isBusy}
             className="flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
           >
@@ -145,13 +178,23 @@ export function AiAssistantPage() {
           </button>
         </div>
 
-        {/* BACKEND STATUS */}
-        <div className="text-center text-xs text-neutral-500 space-y-1">
+        {/* BACKEND STATUS & LIVE INTERIM PREVIEW */}
+        <div className="text-center text-xs text-neutral-500 space-y-1.5">
           <div>
             Status: {live.status}
             {live.detectedLanguage ? ` · Detected: ${live.detectedLanguage.toUpperCase()} → EN` : ''}
           </div>
-          {(live.isTranslating || isBusy) && (
+          {live.interimText && (
+            <div className="rounded-lg border border-white/10 bg-neutral-900/80 px-3 py-2 text-xs text-neutral-300 max-w-md mx-auto">
+              Hearing: <span className="italic text-white">{live.interimText}</span>
+            </div>
+          )}
+          {!live.interimText && live.lastHeardText && live.isTranslating && (
+            <div className="text-amber-400">
+              Translating "{live.lastHeardText}" → English...
+            </div>
+          )}
+          {live.engine === 'whisper' && (live.isTranslating || isBusy) && (
             <div className="text-amber-400">
               Translating audio segment on CPU — please wait a few seconds...
             </div>
