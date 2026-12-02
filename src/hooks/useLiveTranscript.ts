@@ -7,6 +7,8 @@ export type SpeechStatus = 'idle' | 'connecting' | 'listening' | 'processing' | 
 export function useLiveTranscript() {
   const [text, setText] = useState('')
   const [status, setStatus] = useState<SpeechStatus>('idle')
+  const [detectedLanguage, setDetectedLanguage] = useState('')
+  const [isTranslating, setIsTranslating] = useState(false)
   const [error, setError] = useState('')
 
   const wsRef = useRef<WebSocket | null>(null)
@@ -15,8 +17,16 @@ export function useLiveTranscript() {
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null)
   const processorRef = useRef<AudioWorkletNode | null>(null)
   const sinkRef = useRef<GainNode | null>(null)
+  const flushSentRef = useRef(false)
+  const flushTimerRef = useRef<number | null>(null)
 
   const cleanup = useCallback(() => {
+    if (flushTimerRef.current !== null) {
+      window.clearTimeout(flushTimerRef.current)
+      flushTimerRef.current = null
+    }
+    flushSentRef.current = false
+
     const socket = wsRef.current
     wsRef.current = null
 
@@ -48,6 +58,7 @@ export function useLiveTranscript() {
       void contextRef.current.close().catch(() => {})
       contextRef.current = null
     }
+    setIsTranslating(false)
   }, [])
 
   const start = useCallback(
@@ -56,6 +67,9 @@ export function useLiveTranscript() {
 
       setStatus('connecting')
       setError('')
+      setDetectedLanguage('')
+      setIsTranslating(false)
+      flushSentRef.current = false
 
       const wsUrl =
         import.meta.env.VITE_SPEECH_WS_URL || 'ws://127.0.0.1:8000/ws/transcribe'
@@ -77,7 +91,15 @@ export function useLiveTranscript() {
         socket.onmessage = (event: MessageEvent) => {
           const message = JSON.parse(event.data)
 
+          if (message.type === 'processing') {
+            setIsTranslating(true)
+          }
+
           if (message.type === 'segment' && message.text) {
+            setIsTranslating(false)
+            if (message.source_language) {
+              setDetectedLanguage(message.source_language)
+            }
             setText((previous) => `${previous} ${message.text}`.trim())
           }
 
@@ -93,11 +115,15 @@ export function useLiveTranscript() {
           }
         }
 
-        socket.onclose = () => {
+        socket.onclose = (event: CloseEvent) => {
           if (wsRef.current === socket) {
             cleanup()
-            setError('Connection closed before completion')
-            setStatus('error')
+            if (event.code === 1000) {
+              setStatus('idle')
+            } else {
+              setError('Connection closed before completion')
+              setStatus('error')
+            }
           }
         }
 
@@ -132,6 +158,14 @@ export function useLiveTranscript() {
         processorRef.current = processor
         sinkRef.current = sink
 
+        const sendFlush = () => {
+          if (flushSentRef.current) return
+          flushSentRef.current = true
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send('flush')
+          }
+        }
+
         processor.port.onmessage = (event) => {
           if (event.data instanceof ArrayBuffer) {
             if (socket.readyState === WebSocket.OPEN) {
@@ -144,9 +178,7 @@ export function useLiveTranscript() {
               socket.send(event.data)
             }
           } else if (event.data === 'flushed') {
-            if (socket.readyState === WebSocket.OPEN) {
-              socket.send('flush')
-            }
+            sendFlush()
           }
         }
 
@@ -169,8 +201,17 @@ export function useLiveTranscript() {
     if (status !== 'listening') return
 
     setStatus('processing')
-    streamRef.current?.getTracks().forEach((track) => track.stop())
+    setIsTranslating(true)
     processorRef.current?.port.postMessage('flush')
+
+    // Stop mic tracks slightly after requesting flush, and guarantee 'flush' reaches FastAPI
+    flushTimerRef.current = window.setTimeout(() => {
+      streamRef.current?.getTracks().forEach((track) => track.stop())
+      if (!flushSentRef.current && wsRef.current?.readyState === WebSocket.OPEN) {
+        flushSentRef.current = true
+        wsRef.current.send('flush')
+      }
+    }, 250)
   }, [status])
 
   useEffect(() => {
@@ -181,9 +222,10 @@ export function useLiveTranscript() {
     text,
     setText,
     status,
+    detectedLanguage,
+    isTranslating,
     error,
     start,
     stop,
   }
 }
-

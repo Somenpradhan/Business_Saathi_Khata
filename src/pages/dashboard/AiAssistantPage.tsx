@@ -146,8 +146,16 @@ export function AiAssistantPage() {
         </div>
 
         {/* BACKEND STATUS */}
-        <div className="text-center text-xs text-neutral-500">
-          Status: {live.status}
+        <div className="text-center text-xs text-neutral-500 space-y-1">
+          <div>
+            Status: {live.status}
+            {live.detectedLanguage ? ` · Detected: ${live.detectedLanguage.toUpperCase()} → EN` : ''}
+          </div>
+          {(live.isTranslating || isBusy) && (
+            <div className="text-amber-400">
+              Translating audio segment on CPU — please wait a few seconds...
+            </div>
+          )}
         </div>
 
         {live.error && (
