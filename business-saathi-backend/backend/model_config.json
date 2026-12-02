@@ -1,0 +1,9 @@
+{
+    "model_name": "small",
+    "model_dir": "models/whisper-small",
+    "device": "cpu",
+    "compute_type": "int8",
+    "task": "translate",
+    "sample_rate": 16000,
+    "target_language": "en"
+}
