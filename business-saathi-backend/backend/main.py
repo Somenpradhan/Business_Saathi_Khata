@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from collections import deque
 import asyncio
 import contextlib
 import io
@@ -96,7 +97,8 @@ env_model_name = os.getenv("WHISPER_MODEL", "").strip()
 if not env_model_name and model_dir.is_relative_to(ROOT) and (model_dir / "model.bin").exists():
     model_source = str(model_dir)
 else:
-    model_source = env_model_name or settings.get("model_name", "small")
+    default_cloud_model = "tiny" if os.getenv("RENDER") else settings.get("model_name", "small")
+    model_source = env_model_name or default_cloud_model
 
 
 # -----------------------------------------
@@ -197,10 +199,10 @@ def translate_audio(
     if audio.size == 0 or rms < SILENCE_RMS:
         return "", language
 
-    # Boost soft microphone speech gently without amplifying faint background hiss
+    # Boost soft laptop microphone speech gently without amplifying faint background hiss
     peak = float(np.max(np.abs(audio)))
-    if 0.002 <= peak < 0.15:
-        gain = min(4.0, 0.35 / peak)
+    if 0.004 <= peak < 0.20:
+        gain = min(8.0, 0.45 / peak)
         audio = np.clip(audio * gain, -1.0, 1.0).astype(np.float32)
 
     whisper_language = None if language in {"auto", "or"} else language
@@ -248,9 +250,7 @@ def health():
 
     return {
         "status": "ok",
-        "model": env_model_name or settings.get(
-            "model_name", "small"
-        ),
+        "model": model_source if Path(model_source).name == model_source else settings.get("model_name", "small"),
         "task": "translate",
     }
 
@@ -383,6 +383,9 @@ async def stream_translate(ws: WebSocket):
     await ws.send_json({"type": "ready"})
 
     audio_buffer = bytearray()
+    pre_roll: deque[bytes] = deque(maxlen=4)
+    has_speech = False
+    active_speech_seconds = 0.0
     silent_seconds = 0.0
     noise_floor = SILENCE_RMS
     sequence = 0
@@ -447,19 +450,18 @@ async def stream_translate(ws: WebSocket):
     worker = asyncio.create_task(transcribe_worker())
 
     def enqueue_buffer(min_bytes: int):
-        nonlocal silent_seconds
-        if len(audio_buffer) < min_bytes:
-            audio_buffer.clear()
-            silent_seconds = 0.0
-            return
-        pcm = bytes(audio_buffer)
+        nonlocal has_speech, active_speech_seconds, silent_seconds
+        should_enqueue = (
+            len(audio_buffer) >= min_bytes
+            and has_speech
+            and active_speech_seconds >= 0.25
+        )
+        pcm = bytes(audio_buffer) if should_enqueue else b""
         audio_buffer.clear()
+        has_speech = False
+        active_speech_seconds = 0.0
         silent_seconds = 0.0
-        # Avoid queuing pure silence or steady ambient fan hum
-        samples = pcm_to_float32(pcm)
-        rms = float(np.sqrt(np.mean(samples ** 2))) if samples.size else 0.0
-        min_active_rms = max(SILENCE_RMS, min(0.01, noise_floor * 1.6))
-        if rms < min_active_rms:
+        if not pcm:
             return
         try:
             queue.put_nowait(pcm)
@@ -484,26 +486,40 @@ async def stream_translate(ws: WebSocket):
                     await ws.close(code=1009)
                     break
 
-                audio_buffer.extend(chunk)
                 chunk_samples = pcm_to_float32(chunk)
                 chunk_rms = float(np.sqrt(np.mean(chunk_samples ** 2))) if chunk_samples.size else 0.0
                 chunk_sec = chunk_samples.size / RATE
-                if chunk_rms > 0.0:
-                    if chunk_rms < noise_floor:
-                        noise_floor = 0.85 * noise_floor + 0.15 * chunk_rms
-                    elif chunk_rms < noise_floor * 2.5:
-                        noise_floor = 0.98 * noise_floor + 0.02 * chunk_rms
-                pause_threshold = max(SILENCE_RMS, min(0.012, noise_floor * 2.2))
-                silent_seconds = silent_seconds + chunk_sec if chunk_rms < pause_threshold else 0.0
+                speech_threshold = max(0.0022, min(0.015, noise_floor * 2.4))
 
-                if (
-                    len(audio_buffer) >= MIN_SILENCE_SPLIT_BYTES
-                    and silent_seconds >= SILENCE_PAUSE_SECONDS
-                ) or len(audio_buffer) >= SEGMENT_BYTES:
+                if chunk_rms >= speech_threshold:
+                    if not has_speech:
+                        for prev in pre_roll:
+                            audio_buffer.extend(prev)
+                        pre_roll.clear()
+                    has_speech = True
+                    active_speech_seconds += chunk_sec
+                    silent_seconds = 0.0
+                    audio_buffer.extend(chunk)
+                else:
+                    if not has_speech and chunk_rms > 0.0:
+                        noise_floor = max(0.0004, min(0.008, 0.90 * noise_floor + 0.10 * chunk_rms))
+                        pre_roll.append(chunk)
+                    elif has_speech:
+                        silent_seconds += chunk_sec
+                        audio_buffer.extend(chunk)
+
+                if has_speech and (
+                    (len(audio_buffer) >= MIN_SILENCE_SPLIT_BYTES and silent_seconds >= SILENCE_PAUSE_SECONDS)
+                    or len(audio_buffer) >= SEGMENT_BYTES
+                ):
                     enqueue_buffer(MIN_TAIL_BYTES)
 
             elif message.get("text") == "flush":
-                logger.info("Flush received (%d bytes buffered)", len(audio_buffer))
+                logger.info(
+                    "Flush received (%d bytes buffered, active=%.2fs)",
+                    len(audio_buffer),
+                    active_speech_seconds,
+                )
                 enqueue_buffer(MIN_TAIL_BYTES)
                 await queue.put(None)
                 await queue.join()

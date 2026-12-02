@@ -194,7 +194,7 @@ export function useLiveTranscript() {
         let sum = 0
         for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i]
         const rms = Math.sqrt(sum / buf.length)
-        const lvl = Math.min(100, Math.round(rms * 700))
+        const lvl = Math.min(100, Math.round(Math.max(0, rms - 0.0005) * 2200))
         setMicLevel(lvl)
         onSample?.(lvl)
       }, 100)
@@ -393,10 +393,11 @@ export function useLiveTranscript() {
       let opened = false
 
       try {
+        const connectTimeoutMs = wsUrl.startsWith('wss://') ? 15000 : 3000
         await new Promise<void>((resolve, reject) => {
           const timeoutId = window.setTimeout(() => {
             reject(new Error('FastAPI speech server connection timed out'))
-          }, 3000)
+          }, connectTimeoutMs)
 
           socket.onopen = () => {
             opened = true
