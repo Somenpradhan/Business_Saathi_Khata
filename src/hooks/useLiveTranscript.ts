@@ -293,24 +293,51 @@ export function useLiveTranscript() {
 
       try {
         const baseUrl = getHttpBaseUrl()
-        const res = await fetch(`${baseUrl}/api/translate-text`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: clean, language }),
-        })
+        const isMixedContent =
+          typeof window !== 'undefined' &&
+          window.location.protocol === 'https:' &&
+          baseUrl.startsWith('http://')
 
-        if (!res.ok) {
-          throw new Error(`Translation failed (${res.status})`)
+        let translated = clean
+        let detected = ''
+
+        if (!isMixedContent) {
+          const res = await fetch(`${baseUrl}/api/translate-text`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: clean, language }),
+          })
+
+          if (!res.ok) {
+            throw new Error(`Translation failed (${res.status})`)
+          }
+
+          const data = (await res.json()) as {
+            translated_text?: string
+            source_language?: string
+          }
+          translated = (data.translated_text || clean).trim()
+          detected = data.source_language || ''
+        } else {
+          const sl = language === 'en' || language === 'hi' || language === 'or' ? language : 'auto'
+          if (!(sl === 'en' && /^[\x00-\x7F]*$/.test(clean))) {
+            const url =
+              `https://translate.googleapis.com/translate_a/single` +
+              `?client=gtx&sl=${sl}&tl=en&dt=t&q=${encodeURIComponent(clean)}`
+            const res = await fetch(url)
+            if (res.ok) {
+              const data = (await res.json()) as [Array<[string]>, unknown, string?]
+              const joined = (data[0] || []).map((part) => part?.[0] || '').join('').trim()
+              if (joined) translated = joined
+              if (typeof data[2] === 'string') detected = data[2]
+            }
+          } else {
+            detected = 'en'
+          }
         }
 
-        const data = (await res.json()) as {
-          translated_text?: string
-          source_language?: string
-        }
-
-        const translated = (data.translated_text || clean).trim()
-        if (data.source_language) {
-          setDetectedLanguage(data.source_language)
+        if (detected) {
+          setDetectedLanguage(detected)
         }
         if (translated) {
           setText((previous) => `${previous} ${translated}`.trim())
@@ -347,7 +374,20 @@ export function useLiveTranscript() {
       flushSentRef.current = false
 
       const wsUrl = getWsUrl()
-      const socket = new WebSocket(`${wsUrl}?language=${language}`)
+      if (
+        typeof window !== 'undefined' &&
+        window.location.protocol === 'https:' &&
+        wsUrl.startsWith('ws://')
+      ) {
+        return false
+      }
+
+      let socket: WebSocket
+      try {
+        socket = new WebSocket(`${wsUrl}?language=${language}`)
+      } catch {
+        return false
+      }
       wsRef.current = socket
 
       let opened = false
