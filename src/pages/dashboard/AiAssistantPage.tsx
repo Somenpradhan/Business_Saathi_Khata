@@ -102,8 +102,8 @@ export function AiAssistantPage() {
           )}
         </div>
 
-        {/* LANGUAGE & ENGINE SELECTORS */}
-        <div className="flex flex-col items-center gap-3">
+        {/* LANGUAGE SELECTOR */}
+        <div className="flex flex-col items-center gap-2">
           <label className="flex items-center gap-2 text-sm text-neutral-300">
             <Languages size={16} />
             Spoken Language
@@ -122,37 +122,6 @@ export function AiAssistantPage() {
             <option value="hi">Hindi (हिन्दी)</option>
             <option value="or">Odia (ଓଡ଼ିଆ)</option>
           </select>
-
-          {live.supportsInstant && (
-            <div className="inline-flex rounded-xl border border-white/10 bg-neutral-900 p-1 text-xs">
-              <button
-                type="button"
-                disabled={isListening || isBusy}
-                onClick={() => live.setEngine('instant')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                  live.engine === 'instant'
-                    ? 'bg-white text-black'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                Real-Time (EN · HI · OD)
-              </button>
-              <button
-                type="button"
-                disabled={isListening || isBusy}
-                onClick={() => live.setEngine('whisper')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                  live.engine === 'whisper'
-                    ? 'bg-white text-black'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                Whisper Offline
-              </button>
-            </div>
-          )}
-
-          <p className="text-xs text-neutral-500">Output language: English</p>
         </div>
 
         {/* START / STOP */}
