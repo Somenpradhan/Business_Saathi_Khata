@@ -71,6 +71,8 @@ export function clearAuthSession() {
   }
 }
 
+let backendOfflineUntil = 0
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -78,6 +80,11 @@ async function request<T>(
 ): Promise<{ ok: true; data: T } | { ok: false; status: number; message?: string }> {
   if (!API_BASE_URL) {
     return { ok: false, status: 0, message: 'VITE_API_BASE_URL not configured' }
+  }
+
+  const isAuthCall = endpoint.startsWith('/auth/')
+  if (!isAuthCall && Date.now() < backendOfflineUntil) {
+    return { ok: false, status: 0, message: 'Backend temporarily offline' }
   }
 
   const controller = new AbortController()
@@ -95,6 +102,7 @@ async function request<T>(
       },
     })
 
+    backendOfflineUntil = 0
     const payload = await res.json().catch(() => null)
     if (!res.ok) {
       return {
@@ -105,6 +113,7 @@ async function request<T>(
     }
     return { ok: true, data: payload as T }
   } catch (err) {
+    backendOfflineUntil = Date.now() + 60000
     return {
       ok: false,
       status: 0,

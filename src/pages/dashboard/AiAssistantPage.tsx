@@ -102,26 +102,55 @@ export function AiAssistantPage() {
           )}
         </div>
 
-        {/* LANGUAGE SELECTOR */}
-        <div className="flex flex-col items-center gap-2">
-          <label className="flex items-center gap-2 text-sm text-neutral-300">
-            <Languages size={16} />
-            Spoken Language
-          </label>
+        {/* LANGUAGE & MICROPHONE SELECTORS */}
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-full max-w-xs space-y-1.5">
+            <label className="flex items-center justify-center gap-2 text-sm text-neutral-300">
+              <Languages size={16} />
+              Spoken Language
+            </label>
 
-          <select
-            value={language}
-            disabled={isListening || isBusy}
-            onChange={(event) =>
-              setLanguage(event.target.value as SpeechLanguage)
-            }
-            className="w-full max-w-xs rounded-xl border border-white/20 bg-neutral-900 px-4 py-3 text-sm text-white outline-none"
-          >
-            <option value="auto">Auto Detect (English / Hindi)</option>
-            <option value="en">English</option>
-            <option value="hi">Hindi (हिन्दी)</option>
-            <option value="or">Odia (ଓଡ଼ିଆ)</option>
-          </select>
+            <select
+              value={language}
+              disabled={isListening || isBusy}
+              onChange={(event) =>
+                setLanguage(event.target.value as SpeechLanguage)
+              }
+              className="w-full rounded-xl border border-white/20 bg-neutral-900 px-4 py-3 text-sm text-white outline-none"
+            >
+              <option value="auto">Auto Detect (English / Hindi)</option>
+              <option value="en">English</option>
+              <option value="hi">Hindi (हिन्दी)</option>
+              <option value="or">Odia (ଓଡ଼ିଆ)</option>
+            </select>
+          </div>
+
+          {live.devices.length > 0 && (
+            <div className="w-full max-w-xs space-y-1">
+              <label className="block text-center text-xs text-neutral-400">
+                Microphone Input
+              </label>
+              <select
+                value={live.selectedDeviceId}
+                disabled={isListening || isBusy}
+                onChange={(event) => live.setSelectedDeviceId(event.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-neutral-900 px-3 py-2 text-xs text-neutral-200 outline-none"
+              >
+                <option value="">System Default Microphone</option>
+                {live.devices.map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {language === 'or' && !live.supportsInstant && (
+            <p className="text-[11px] text-amber-400 text-center max-w-xs">
+              Note: Direct Odia speech recognition runs best in Chrome or Edge; this browser will use Whisper Auto Detect.
+            </p>
+          )}
         </div>
 
         {/* START / STOP */}
@@ -163,8 +192,8 @@ export function AiAssistantPage() {
               </div>
               <div className="text-[11px] text-neutral-400">
                 {live.micLevel > 2
-                  ? `Microphone signal detected (${live.micLevel}%)`
-                  : 'Waiting for voice input — speak into your microphone'}
+                  ? `Microphone signal detected (${live.micLevel}%)${live.activeMicLabel ? ` · ${live.activeMicLabel}` : ''}`
+                  : `Waiting for voice input — check mic${live.activeMicLabel ? ` (${live.activeMicLabel})` : ''}`}
               </div>
             </div>
           )}
@@ -180,7 +209,7 @@ export function AiAssistantPage() {
           )}
           {live.engine === 'whisper' && (live.isTranslating || live.status === 'processing') && (
             <div className="text-amber-400">
-              Translating speech segment to English (takes ~15–25s on CPU)...
+              Translating speech segment to English ({live.processingSeconds}s — ~15–25s on CPU)...
             </div>
           )}
         </div>
