@@ -1,114 +1,286 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, Mic, ShieldCheck } from 'lucide-react'
+import {
+  Check,
+  Mic,
+  ShieldCheck,
+  Copy,
+  Trash2,
+  Languages,
+  Square,
+} from 'lucide-react'
 import { useStore } from '../../context/StoreContext'
+import {
+  useLiveTranscript,
+  type SpeechLanguage,
+} from '../../hooks/useLiveTranscript'
 
 export function AiAssistantPage() {
   const {
-    isVoiceRecording,
-    voiceTranscript,
     activeVoiceIntent,
     setActiveVoiceIntent,
-    handleVoiceTrigger,
     confirmVoiceDraft,
   } = useStore()
 
+  const live = useLiveTranscript()
+  const [language, setLanguage] = useState<SpeechLanguage>('auto')
+
+  const isListening = live.status === 'listening'
+  const isBusy = live.status === 'connecting' || live.status === 'processing'
+
+  const handleCopy = async () => {
+    if (!live.text.trim()) return
+    await navigator.clipboard.writeText(live.text)
+  }
+
   return (
-    <main className="p-8 max-w-3xl mx-auto space-y-6 w-full">
-      <div className="text-center space-y-2 pb-2">
-        <div className="liquid-glass inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium text-neutral-300">
-          <span className="bg-white text-black px-2 py-0.5 rounded-full text-[10px] font-bold">Phase 2</span>
-          <span>SRS Voice Assistant Specification</span>
+    <main className="p-4 md:p-8 max-w-3xl mx-auto space-y-6 w-full">
+      {/* PAGE HEADING */}
+      <div className="text-center space-y-3 pb-2">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-neutral-950 px-3 py-1 text-xs text-neutral-300">
+          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-black">
+            Phase 2
+          </span>
+          <span>Live Multilingual Translation</span>
         </div>
+
         <h2 className="text-2xl md:text-3xl font-medium text-white tracking-tight">
-          Saathi Multilingual Voice Assistant
+          Saathi AI Voice Assistant
         </h2>
-        <p className="text-xs text-neutral-400 max-w-lg mx-auto">
-          Spoken intelligence in English, Hindi, and Odia. Eliminates physical typing while protecting ledger integrity through explicit confirmation.
+
+        <p className="text-sm text-neutral-400 max-w-lg mx-auto">
+          Speak in English, Hindi, or another supported language.
+          Saathi converts your voice into English text.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-neutral-950 p-8 text-center space-y-6">
-        <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-neutral-900 border border-white/10">
-          <Mic size={36} className="text-white" />
+      {/* VOICE ASSISTANT CARD */}
+      <div className="rounded-2xl border border-white/10 bg-neutral-950 p-5 md:p-8 space-y-6">
+        {/* MICROPHONE */}
+        <div className="flex justify-center">
+          <motion.div
+            animate={isListening ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+            transition={{
+              duration: 1.5,
+              repeat: isListening ? Infinity : 0,
+            }}
+            className={`flex h-24 w-24 items-center justify-center rounded-full border ${
+              isListening
+                ? 'border-red-500/40 bg-red-500/10'
+                : 'border-white/10 bg-neutral-900'
+            }`}
+          >
+            <Mic
+              size={36}
+              className={isListening ? 'text-red-400' : 'text-white'}
+            />
+          </motion.div>
         </div>
 
-        <div>
-          <h3 className="text-base font-semibold text-white">
-            {isVoiceRecording ? 'Listening in English / Hindi / Odia...' : 'Speak or Select a Business Scenario'}
+        {/* STATUS */}
+        <div className="text-center space-y-2">
+          <h3 className="text-lg font-semibold text-white">
+            {isListening
+              ? 'Listening to your voice...'
+              : isBusy
+                ? 'Processing audio...'
+                : 'Start Speaking'}
           </h3>
-          <p className="text-xs text-neutral-400 mt-1">
-            Click any sample command below to simulate realistic shopkeeper speech input
+
+          <p className="text-xs text-neutral-400">
+            Speak continuously. English text will appear below
+            after each processed audio segment.
           </p>
+
+          {isListening && (
+            <p role="status" className="text-xs font-medium text-red-400">
+              ● Microphone is active
+            </p>
+          )}
         </div>
 
-        {voiceTranscript && (
-          <div className="p-3.5 rounded-xl bg-neutral-900 border border-white/10 text-xs font-mono text-white max-w-lg mx-auto">
-            "{voiceTranscript}"
+        {/* LANGUAGE SELECTOR */}
+        <div className="flex flex-col items-center gap-2">
+          <label className="flex items-center gap-2 text-sm text-neutral-300">
+            <Languages size={16} />
+            Spoken Language
+          </label>
+
+          <select
+            value={language}
+            disabled={isListening || isBusy}
+            onChange={(event) =>
+              setLanguage(event.target.value as SpeechLanguage)
+            }
+            className="w-full max-w-xs rounded-xl border border-white/20 bg-neutral-900 px-4 py-3 text-sm text-white outline-none"
+          >
+            <option value="auto">Auto Detect</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+          </select>
+
+          <p className="text-xs text-neutral-500">Output language: English</p>
+        </div>
+
+        {/* START / STOP */}
+        <div className="flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => void live.start(language)}
+            disabled={isListening || isBusy}
+            className="flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
+          >
+            <Mic size={16} />
+            Start Listening
+          </button>
+
+          <button
+            type="button"
+            onClick={live.stop}
+            disabled={!isListening}
+            className="flex items-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-40"
+          >
+            <Square size={14} />
+            Stop Listening
+          </button>
+        </div>
+
+        {/* BACKEND STATUS */}
+        <div className="text-center text-xs text-neutral-500">
+          Status: {live.status}
+        </div>
+
+        {live.error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+          >
+            {live.error}
           </div>
         )}
 
-        <div className="flex flex-wrap justify-center gap-3">
-          <button
-            onClick={() => handleVoiceTrigger('What was today total sales revenue?', 'English')}
-            className="px-4 py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors flex items-center gap-2 shadow-sm"
-          >
-            <Mic size={14} /> English: Query Sales
-          </button>
-          <button
-            onClick={() => handleVoiceTrigger('Ramesh ne 500 rupaye ka udhar liya', 'Hindi')}
-            className="px-4 py-2.5 rounded-xl border border-white/20 text-white text-xs font-semibold hover:bg-white/5 transition-colors flex items-center gap-2"
-          >
-            <Mic size={14} /> Hindi: Record Udhar (हिन्दी)
-          </button>
-          <button
-            onClick={() => handleVoiceTrigger('Aji electricity bill pain 1500 tanka kharcha hela', 'Odia')}
-            className="px-4 py-2.5 rounded-xl border border-white/20 text-white text-xs font-semibold hover:bg-white/5 transition-colors flex items-center gap-2"
-          >
-            <Mic size={14} /> Odia: Electricity Bill (ଓଡ଼ିଆ)
-          </button>
+        {/* ENGLISH TRANSLATION */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-semibold text-white">
+              Live English Translation
+            </h4>
+            <span className="text-xs text-neutral-500">Editable text</span>
+          </div>
+
+          <textarea
+            value={live.text}
+            onChange={(event) => live.setText(event.target.value)}
+            placeholder="Start speaking... Your English translation will appear here."
+            rows={8}
+            className="w-full resize-y rounded-xl border border-white/10 bg-neutral-900 p-4 text-sm leading-7 text-white outline-none placeholder:text-neutral-600 focus:border-white/30"
+          />
+
+          {/* TRANSCRIPT ACTIONS */}
+          <div className="flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => live.setText('')}
+              className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-xs text-neutral-300 hover:text-white"
+            >
+              <Trash2 size={14} />
+              Clear Text
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              disabled={!live.text.trim()}
+              className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black disabled:opacity-50"
+            >
+              <Copy size={14} />
+              Copy English Text
+            </button>
+          </div>
+        </div>
+
+        {/* SAFETY NOTE */}
+        <div className="flex items-start gap-2 border-t border-white/10 pt-4 text-xs text-neutral-400">
+          <ShieldCheck size={16} className="shrink-0" />
+          <p>
+            This feature converts speech into English text only.
+            No business transaction is created automatically.
+          </p>
         </div>
       </div>
 
+      {/* EXISTING FINANCIAL DRAFT UI */}
       {activeVoiceIntent && (
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           className="rounded-2xl border border-white/30 bg-neutral-950 p-6 space-y-4 shadow-2xl"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <span className="text-xs font-bold text-white uppercase tracking-wider">
               Structured Financial Draft
             </span>
             <span className="text-xs text-neutral-400 font-mono">
-              Dialect: {activeVoiceIntent.language} · Intent: {activeVoiceIntent.intent}
+              Dialect: {activeVoiceIntent.language}
+              {' · '}
+              Intent: {activeVoiceIntent.intent}
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-neutral-900 border border-white/10 text-xs font-mono space-y-2">
-            <div>Transcript: <span className="text-white font-sans">"{activeVoiceIntent.text}"</span></div>
-            {activeVoiceIntent.amount && <div>Amount: <span className="text-white font-bold">₹{activeVoiceIntent.amount}</span></div>}
-            {activeVoiceIntent.category && <div>Category: <span className="text-white">{activeVoiceIntent.category}</span></div>}
-            {activeVoiceIntent.customer && <div>Customer: <span className="text-white">{activeVoiceIntent.customer}</span></div>}
+          <div className="rounded-xl border border-white/10 bg-neutral-900 p-4 text-xs font-mono space-y-2">
+            <div>
+              Transcript:{' '}
+              <span className="font-sans text-white">
+                "{activeVoiceIntent.text}"
+              </span>
+            </div>
+            {activeVoiceIntent.amount && (
+              <div>
+                Amount:{' '}
+                <span className="font-bold text-white">
+                  ₹{activeVoiceIntent.amount}
+                </span>
+              </div>
+            )}
+            {activeVoiceIntent.category && (
+              <div>
+                Category:{' '}
+                <span className="text-white">
+                  {activeVoiceIntent.category}
+                </span>
+              </div>
+            )}
+            {activeVoiceIntent.customer && (
+              <div>
+                Customer:{' '}
+                <span className="text-white">
+                  {activeVoiceIntent.customer}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="text-xs text-neutral-400 flex items-center gap-2">
-            <ShieldCheck size={16} className="text-white flex-shrink-0" />
-            <span>SRS Security Guarantee: No transaction is committed to books without explicit confirmation.</span>
+          <div className="flex items-center gap-2 text-xs text-neutral-400">
+            <ShieldCheck size={16} />
+            <span>Review the draft before saving any financial transaction.</span>
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2 border-t border-white/10">
+          <div className="flex justify-end gap-2.5 border-t border-white/10 pt-3">
             <button
+              type="button"
               onClick={() => setActiveVoiceIntent(null)}
-              className="px-4 py-2 rounded-xl border border-white/10 text-xs text-neutral-400 hover:text-white"
+              className="rounded-xl border border-white/10 px-4 py-2 text-xs text-neutral-400 hover:text-white"
             >
               Discard Draft
             </button>
+
             <button
+              type="button"
               onClick={confirmVoiceDraft}
-              className="px-5 py-2 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 transition-colors flex items-center gap-1.5 shadow-md"
+              className="flex items-center gap-1.5 rounded-xl bg-white px-5 py-2 text-xs font-bold text-black hover:bg-neutral-200"
             >
-              <Check size={14} /> Confirm & Save to Books
+              <Check size={14} />
+              Confirm & Save to Books
             </button>
           </div>
         </motion.div>
@@ -116,4 +288,3 @@ export function AiAssistantPage() {
     </main>
   )
 }
-
