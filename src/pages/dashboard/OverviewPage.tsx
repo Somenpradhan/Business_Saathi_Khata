@@ -28,14 +28,14 @@ export function OverviewPage() {
   } = useStore()
 
   return (
-    <main className="p-8 space-y-8 max-w-7xl w-full">
+    <main className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-8 max-w-7xl w-full">
       {/* Header: Liquid Glass Pill + Instrument Serif Italic Title */}
       <div className="space-y-2 pb-2 border-b border-white/10">
         <div className="liquid-glass inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium text-neutral-300">
           <span className="bg-white text-black px-2 py-0.5 rounded-md text-[10px] font-bold">Live Pulse</span>
           <span>Say Hello to Saathi Retail OS v3.2</span>
         </div>
-        <h2 className="text-3xl md:text-5xl font-medium tracking-tight text-white leading-tight">
+        <h2 className="text-2xl sm:text-3xl md:text-5xl font-medium tracking-tight text-white leading-tight">
           Your Retail Operations. <span className="font-serif italic font-normal text-neutral-300">One clear overview.</span>
         </h2>
         <p className="text-xs md:text-sm text-neutral-400 max-w-2xl">
@@ -44,8 +44,8 @@ export function OverviewPage() {
       </div>
 
       {/* 4 Pure Black Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-neutral-950 p-6 space-y-3 hover:border-white/20 transition-all">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 space-y-3 hover:border-white/20 transition-all">
           <div className="flex items-center justify-between text-xs text-neutral-400">
             <span className="font-medium">Gross Sales Today</span>
             <span className="inline-flex items-center gap-0.5 text-emerald-400 text-xs font-medium">
@@ -61,7 +61,7 @@ export function OverviewPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-neutral-950 p-6 space-y-3 hover:border-white/20 transition-all">
+        <div className="rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 space-y-3 hover:border-white/20 transition-all">
           <div className="flex items-center justify-between text-xs text-neutral-400">
             <span className="font-medium">Estimated Net Profit</span>
             <span className="inline-flex items-center gap-0.5 text-emerald-400 text-xs font-medium">
@@ -77,7 +77,7 @@ export function OverviewPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-neutral-950 p-6 space-y-3 hover:border-white/20 transition-all">
+        <div className="rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 space-y-3 hover:border-white/20 transition-all">
           <div className="flex items-center justify-between text-xs text-neutral-400">
             <span className="font-medium">Customer Udhar Dues</span>
             <span className="inline-flex items-center gap-0.5 text-amber-400 text-xs font-medium">
@@ -95,7 +95,7 @@ export function OverviewPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-neutral-950 p-6 space-y-3 hover:border-white/20 transition-all">
+        <div className="rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 space-y-3 hover:border-white/20 transition-all">
           <div className="flex items-center justify-between text-xs text-neutral-400">
             <span className="font-medium">Inventory Tracked</span>
             <span className="inline-flex items-center gap-0.5 text-rose-400 text-xs font-medium">
@@ -115,10 +115,10 @@ export function OverviewPage() {
       </div>
 
       {/* Row 2: Sales Rhythm Chart + Saathi Multilingual Voice AI */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-neutral-950 p-6 flex flex-col justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+        <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <div>
                 <h3 className="text-base font-semibold text-white">Daily Counter Sales Rhythm</h3>
                 <p className="text-xs text-neutral-400">Hourly store revenue volume · Keshav General Store</p>
@@ -129,7 +129,7 @@ export function OverviewPage() {
               </div>
             </div>
 
-            <div className="relative h-56 w-full mt-4">
+            <div className="relative h-44 sm:h-56 w-full mt-4">
               <svg className="w-full h-full overflow-visible" viewBox="0 0 700 200" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="cleanFillGraph" x1="0" y1="0" x2="0" y2="1">
@@ -156,7 +156,7 @@ export function OverviewPage() {
               </svg>
             </div>
 
-            <div className="flex justify-between text-[11px] text-neutral-500 pt-3 border-t border-white/5 font-mono">
+            <div className="grid grid-cols-3 sm:flex sm:justify-between gap-y-1.5 text-[10px] sm:text-[11px] text-neutral-500 pt-3 border-t border-white/5 font-mono">
               <span>8 AM (₹4.2k)</span>
               <span>11 AM (₹14.8k)</span>
               <span>2 PM (₹9.6k)</span>
@@ -166,13 +166,13 @@ export function OverviewPage() {
             </div>
           </div>
 
-          <div className="pt-4 mt-4 border-t border-white/5 flex items-center justify-between text-xs text-neutral-400">
+          <div className="pt-4 mt-4 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-neutral-400">
             <span>Peak trading window: <b>6:30 PM - 8:30 PM</b></span>
             <span className="text-white font-medium">Evening sales accounted for 42% of volume</span>
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-neutral-950 p-6 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 flex flex-col justify-between space-y-4">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
@@ -251,9 +251,9 @@ export function OverviewPage() {
       </div>
 
       {/* Row 3: Smart Udhar Khata Spotlight & Critical Stock Thresholds */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-neutral-950 p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+        <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
             <div>
               <h3 className="text-base font-semibold text-white flex items-center gap-2">
                 <Wallet size={16} /> Smart Udhar Khata Ledger
@@ -262,24 +262,30 @@ export function OverviewPage() {
             </div>
             <button
               onClick={() => navigate('/udhar')}
-              className="text-xs text-neutral-400 hover:text-white flex items-center gap-1"
+              className="text-xs text-neutral-400 hover:text-white flex items-center gap-1 shrink-0 py-1"
             >
-              <span>View all ledgers</span>
+              <span>View all</span>
               <ArrowRight size={12} />
             </button>
           </div>
 
           <div className="divide-y divide-white/5">
             {customers.slice(0, 3).map((cust) => (
-              <div key={cust.id} className="py-3 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-semibold text-white">{cust.name}</div>
-                  <div className="text-[10px] text-neutral-500 font-mono">
-                    {cust.phone} · Overdue {cust.overdueDays} days
+              <div key={cust.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center justify-between sm:block">
+                  <div>
+                    <div className="text-xs font-semibold text-white">{cust.name}</div>
+                    <div className="text-[10px] text-neutral-500 font-mono">
+                      {cust.phone} · Overdue {cust.overdueDays} days
+                    </div>
+                  </div>
+                  <div className="text-right sm:hidden">
+                    <div className="text-xs font-bold font-mono text-white">{formatINR(cust.totalDue)}</div>
+                    <div className="text-[10px] text-neutral-500 font-mono">Limit: {formatINR(cust.creditLimit)}</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="text-right">
+                <div className="flex items-center justify-end gap-2 sm:gap-3">
+                  <div className="hidden sm:block text-right">
                     <div className="text-xs font-bold font-mono text-white">{formatINR(cust.totalDue)}</div>
                     <div className="text-[10px] text-neutral-500 font-mono">Limit: {formatINR(cust.creditLimit)}</div>
                   </div>
@@ -288,13 +294,13 @@ export function OverviewPage() {
                       setRepaymentCustomer(cust)
                       setRepaymentAmount(1000)
                     }}
-                    className="h-7 px-2.5 rounded-lg border border-white/10 hover:bg-white hover:text-black text-[11px] font-medium text-neutral-300 transition-colors"
+                    className="flex-1 sm:flex-none min-h-[38px] sm:min-h-0 sm:h-7 px-3 sm:px-2.5 rounded-lg border border-white/10 hover:bg-white hover:text-black text-[11px] font-medium text-neutral-300 transition-colors"
                   >
                     Repay
                   </button>
                   <button
                     onClick={() => showToast(`WhatsApp payment reminder dispatched to ${cust.name}`)}
-                    className="h-7 px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[11px] font-medium transition-colors"
+                    className="flex-1 sm:flex-none min-h-[38px] sm:min-h-0 sm:h-7 px-3 sm:px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[11px] font-medium transition-colors"
                     title="Send polite WhatsApp payment reminder"
                   >
                     WhatsApp
@@ -305,8 +311,8 @@ export function OverviewPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-neutral-950 p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
             <div>
               <h3 className="text-base font-semibold text-white flex items-center gap-2">
                 <AlertTriangle size={16} className="text-rose-400" />
@@ -316,25 +322,25 @@ export function OverviewPage() {
             </div>
             <button
               onClick={() => navigate('/inventory')}
-              className="text-xs text-neutral-400 hover:text-white flex items-center gap-1"
+              className="text-xs text-neutral-400 hover:text-white flex items-center gap-1 shrink-0 py-1"
             >
-              <span>Full stockroom</span>
+              <span>Stockroom</span>
               <ArrowRight size={12} />
             </button>
           </div>
 
           <div className="space-y-2.5">
             {products.filter((p) => p.stock <= p.minStock).map((prod) => (
-              <div key={prod.id} className="p-3 rounded-xl border border-white/5 bg-neutral-900 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-medium text-white">{prod.name}</div>
+              <div key={prod.id} className="p-3 rounded-xl border border-white/5 bg-neutral-900 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-white truncate">{prod.name}</div>
                   <div className="text-[11px] text-rose-400 font-mono">
-                    Remaining: {prod.stock} {prod.unit} · Min Threshold: {prod.minStock}
+                    Remaining: {prod.stock} {prod.unit} · Min: {prod.minStock}
                   </div>
                 </div>
                 <button
                   onClick={() => handleRestock(prod.id, 10)}
-                  className="h-8 px-3 rounded-lg bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors"
+                  className="shrink-0 min-h-[38px] sm:min-h-0 sm:h-8 px-3 rounded-lg bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors"
                 >
                   +10 Units
                 </button>
@@ -344,22 +350,59 @@ export function OverviewPage() {
         </div>
       </div>
 
-      {/* Row 4: Recent Counter Invoices Table */}
-      <div className="rounded-2xl border border-white/10 bg-neutral-950 p-6 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+      {/* Row 4: Recent Counter Invoices (Cards on Mobile, Table on Desktop) */}
+      <div className="rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
           <div>
             <h3 className="text-base font-semibold text-white">Recent POS Store Invoices</h3>
             <p className="text-xs text-neutral-400">Real-time counter transactions synchronized across devices</p>
           </div>
           <button
             onClick={() => navigate('/billing/new')}
-            className="h-8 px-3.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors flex items-center gap-1.5"
+            className="min-h-[40px] sm:min-h-0 sm:h-8 px-3.5 rounded-xl sm:rounded-full bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors flex items-center justify-center gap-1.5"
           >
             <Plus size={13} /> New Invoice
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Invoice Cards */}
+        <div className="md:hidden space-y-2.5">
+          {invoices.map((inv) => (
+            <div key={inv.id} className="p-3.5 rounded-xl border border-white/10 bg-neutral-900/70 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-white">{inv.number}</span>
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                        inv.mode === 'Udhar'
+                          ? 'bg-amber-500/15 text-amber-300'
+                          : inv.mode === 'UPI'
+                          ? 'bg-blue-500/15 text-blue-300'
+                          : 'bg-white/10 text-neutral-300'
+                      }`}
+                    >
+                      {inv.mode}
+                    </span>
+                  </div>
+                  <div className="text-xs font-medium text-neutral-200 mt-0.5">{inv.customerName}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-mono text-sm font-bold text-white">{formatINR(inv.total)}</div>
+                  <div className="text-[10px] text-neutral-500">{inv.itemsCount} items · {inv.time}</div>
+                </div>
+              </div>
+              <button
+                onClick={() => setViewingInvoice(inv)}
+                className="w-full min-h-[38px] rounded-lg border border-white/15 bg-black/40 text-xs font-medium text-neutral-200 hover:bg-white/10 transition-colors"
+              >
+                View Bill
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs text-neutral-300">
             <thead className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider border-b border-white/10">
               <tr>

@@ -53,6 +53,20 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return win.SpeechRecognition || win.webkitSpeechRecognition || null
 }
 
+function getAudioContextCtor(): typeof AudioContext | null {
+  if (typeof window === 'undefined') return null
+  const win = window as unknown as {
+    AudioContext?: typeof AudioContext
+    webkitAudioContext?: typeof AudioContext
+  }
+  return win.AudioContext || win.webkitAudioContext || null
+}
+
+function isMobileBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+}
+
 function getWsUrl(): string {
   return (
     (import.meta.env.VITE_SPEECH_WS_URL as string | undefined) ||
@@ -482,10 +496,14 @@ export function useLiveTranscript() {
         }
         void refreshDevices()
 
+        const AudioCtx = getAudioContextCtor()
+        if (!AudioCtx) {
+          throw new Error('AudioContext is not supported in this browser')
+        }
         const context =
           precreatedContext && precreatedContext.state !== 'closed'
             ? precreatedContext
-            : new AudioContext()
+            : new AudioCtx()
         contextRef.current = context
 
         const source = context.createMediaStreamSource(stream)
@@ -607,29 +625,36 @@ export function useLiveTranscript() {
 
       let gotAnyResult = false
       let audibleSpeechFrames = 0
+      let lastFinalText = ''
+      let lastFinalAt = 0
 
-      void openMicStream(selectedDeviceId || undefined)
-        .then((stream) => {
-          if (!shouldKeepListeningRef.current || mySession !== sessionIdRef.current) {
-            stream.getTracks().forEach((t) => t.stop())
-            return
-          }
-          streamRef.current = stream
-          const primaryTrack = stream.getAudioTracks()[0]
-          if (primaryTrack) {
-            setActiveMicLabel(primaryTrack.label || 'Microphone active')
-          }
-          void refreshDevices()
-          const ctx = new AudioContext()
-          contextRef.current = ctx
-          void ctx.resume().catch(() => {})
-          const src = ctx.createMediaStreamSource(stream)
-          sourceRef.current = src
-          attachLevelMeter(ctx, src, (lvl) => {
-            if (lvl >= 6) audibleSpeechFrames += 1
+      // Avoid opening a competing second mic stream on mobile Android/iOS while SpeechRecognition uses the mic
+      if (!isMobileBrowser()) {
+        void openMicStream(selectedDeviceId || undefined)
+          .then((stream) => {
+            if (!shouldKeepListeningRef.current || mySession !== sessionIdRef.current) {
+              stream.getTracks().forEach((t) => t.stop())
+              return
+            }
+            streamRef.current = stream
+            const primaryTrack = stream.getAudioTracks()[0]
+            if (primaryTrack) {
+              setActiveMicLabel(primaryTrack.label || 'Microphone active')
+            }
+            void refreshDevices()
+            const AudioCtx = getAudioContextCtor()
+            if (!AudioCtx) return
+            const ctx = new AudioCtx()
+            contextRef.current = ctx
+            void ctx.resume().catch(() => {})
+            const src = ctx.createMediaStreamSource(stream)
+            sourceRef.current = src
+            attachLevelMeter(ctx, src, (lvl) => {
+              if (lvl >= 6) audibleSpeechFrames += 1
+            })
           })
-        })
-        .catch(() => {})
+          .catch(() => {})
+      }
 
       if (onFallbackToWhisper) {
         recognitionWatchdogRef.current = window.setTimeout(() => {
@@ -671,8 +696,14 @@ export function useLiveTranscript() {
             const result = event.results[i]
             const chunk = result[0]?.transcript || ''
             if (result.isFinal) {
-              interimRef.current = ''
-              void translateAndAppend(chunk, activeLanguageRef.current)
+              const trimmedChunk = chunk.trim()
+              const now = Date.now()
+              if (trimmedChunk && !(trimmedChunk === lastFinalText && now - lastFinalAt < 450)) {
+                lastFinalText = trimmedChunk
+                lastFinalAt = now
+                interimRef.current = ''
+                void translateAndAppend(trimmedChunk, activeLanguageRef.current)
+              }
             } else {
               interim += chunk
             }
@@ -749,11 +780,14 @@ export function useLiveTranscript() {
       const mySession = sessionIdRef.current
       const chosenDeviceId = deviceId ?? selectedDeviceId
 
-      // Create & resume AudioContext synchronously on click so Firefox/Safari never block audio capture
+      // Create & resume AudioContext synchronously on click so Firefox/iOS Safari never block audio capture
       let gestureContext: AudioContext | undefined
       try {
-        gestureContext = new AudioContext()
-        void gestureContext.resume().catch(() => {})
+        const AudioCtx = getAudioContextCtor()
+        if (AudioCtx) {
+          gestureContext = new AudioCtx()
+          void gestureContext.resume().catch(() => {})
+        }
       } catch {
         gestureContext = undefined
       }

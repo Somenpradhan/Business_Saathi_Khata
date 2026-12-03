@@ -27,23 +27,25 @@ export function BillingPosPage() {
     showToast,
   } = useStore()
 
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0)
+
   return (
-    <main className="p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl w-full">
+    <main className="p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 max-w-7xl w-full">
       {/* Product Catalog (7 cols) */}
       <div className="lg:col-span-7 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-xl font-bold text-white">POS Billing Counter</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-white">POS Billing Counter</h2>
             <p className="text-xs text-neutral-400">
-              Search products, scan barcode, or click to add directly to active bill ticket.
+              Search products, scan barcode, or tap to add directly to active bill ticket.
             </p>
           </div>
-          <span className="font-mono text-xs px-2.5 py-1 rounded-full bg-white/10 text-neutral-300">
+          <span className="self-start sm:self-auto font-mono text-xs px-2.5 py-1 rounded-full bg-white/10 text-neutral-300">
             Bill #INV-0{lastInvoiceNumber + 1}
           </span>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="relative">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
             <input
@@ -55,12 +57,12 @@ export function BillingPosPage() {
             />
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
             {['All', 'Staples', 'Dairy', 'Oils & Ghee', 'Beverages', 'Spices', 'Household'].map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`px-3 py-1 rounded-full whitespace-nowrap text-xs transition-colors ${
+                className={`px-3.5 py-2 sm:py-1 rounded-full whitespace-nowrap text-xs transition-colors ${
                   activeCategory === cat
                     ? 'bg-white text-black font-semibold'
                     : 'border border-white/10 text-neutral-400 hover:text-white'
@@ -72,7 +74,7 @@ export function BillingPosPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[580px] overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:max-h-[580px] lg:overflow-y-auto lg:pr-1">
           {products
             .filter((p) => {
               const matchesSearch =
@@ -84,25 +86,25 @@ export function BillingPosPage() {
               <div
                 key={prod.id}
                 onClick={() => addToCart(prod)}
-                className="rounded-2xl border border-white/10 bg-neutral-950 p-4 hover:border-white/30 hover:bg-neutral-900/50 transition-all cursor-pointer flex flex-col justify-between space-y-3 group"
+                className="rounded-2xl border border-white/10 bg-neutral-950 p-4 hover:border-white/30 hover:bg-neutral-900/50 active:scale-[0.99] transition-all cursor-pointer flex flex-col justify-between space-y-3 group"
               >
                 <div>
                   <div className="flex justify-between items-start gap-2">
-                    <span className="text-xs font-semibold text-white group-hover:text-neutral-200 leading-snug">
+                    <span className="text-sm sm:text-xs font-semibold text-white group-hover:text-neutral-200 leading-snug">
                       {prod.name}
                     </span>
-                    <span className="text-xs font-bold font-mono text-white">₹{prod.price}</span>
+                    <span className="text-sm sm:text-xs font-bold font-mono text-white shrink-0">₹{prod.price}</span>
                   </div>
-                  <div className="text-[10px] text-neutral-500 mt-1">
+                  <div className="text-[11px] sm:text-[10px] text-neutral-500 mt-1">
                     {prod.category} · {prod.unit}
                   </div>
                 </div>
-                <div className="flex items-center justify-between text-[11px] pt-2 border-t border-white/5">
+                <div className="flex items-center justify-between text-xs sm:text-[11px] pt-2 border-t border-white/5">
                   <span className={prod.stock <= prod.minStock ? 'text-rose-400 font-medium' : 'text-neutral-400'}>
                     Stock: {prod.stock}
                   </span>
-                  <span className="text-white font-semibold flex items-center gap-1 text-[11px] group-hover:underline">
-                    <Plus size={12} /> Add to Bill
+                  <span className="text-white font-semibold flex items-center gap-1 text-xs sm:text-[11px] group-hover:underline">
+                    <Plus size={13} /> Add to Bill
                   </span>
                 </div>
               </div>
@@ -111,7 +113,10 @@ export function BillingPosPage() {
       </div>
 
       {/* Active Invoice Checkout Card (5 cols) */}
-      <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-neutral-950 p-6 flex flex-col justify-between space-y-6">
+      <div
+        id="pos-checkout-ticket"
+        className="lg:col-span-5 rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 flex flex-col justify-between space-y-5 sm:space-y-6"
+      >
         <div>
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
             <div className="flex items-center gap-2">
@@ -140,19 +145,21 @@ export function BillingPosPage() {
                       ₹{item.product.price} × {item.quantity} = ₹{item.product.price * item.quantity}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => updateQuantity(item.product.id, -1)}
-                      className="h-6 w-6 rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+                      aria-label="Decrease quantity"
+                      className="h-9 w-9 sm:h-7 sm:w-7 rounded-lg sm:rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
                     >
-                      <Minus size={11} />
+                      <Minus size={13} />
                     </button>
-                    <span className="w-5 text-center font-bold text-white font-mono">{item.quantity}</span>
+                    <span className="w-6 text-center font-bold text-white font-mono">{item.quantity}</span>
                     <button
                       onClick={() => updateQuantity(item.product.id, 1)}
-                      className="h-6 w-6 rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+                      aria-label="Increase quantity"
+                      className="h-9 w-9 sm:h-7 sm:w-7 rounded-lg sm:rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
                     >
-                      <Plus size={11} />
+                      <Plus size={13} />
                     </button>
                   </div>
                 </div>
@@ -169,7 +176,7 @@ export function BillingPosPage() {
                 <button
                   key={m}
                   onClick={() => setPaymentMode(m)}
-                  className={`py-2 rounded-xl text-xs font-semibold transition-all ${
+                  className={`min-h-[42px] py-2 rounded-xl text-xs font-semibold transition-all ${
                     paymentMode === m
                       ? 'bg-white text-black shadow-sm'
                       : 'border border-white/10 text-neutral-300 hover:bg-white/5'
@@ -189,7 +196,7 @@ export function BillingPosPage() {
               <select
                 value={selectedCustomerId}
                 onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="w-full h-9 rounded-xl bg-neutral-900 border border-white/20 text-xs text-white px-3 focus:outline-none"
+                className="w-full h-11 sm:h-9 rounded-xl bg-neutral-900 border border-white/20 text-xs text-white px-3 focus:outline-none"
               >
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -217,10 +224,10 @@ export function BillingPosPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
             <button
               onClick={handleConfirmBill}
-              className="py-3 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+              className="min-h-[46px] py-3 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
             >
               <Check size={14} /> Print & Save Bill
             </button>
@@ -229,13 +236,27 @@ export function BillingPosPage() {
                 handleConfirmBill()
                 showToast('WhatsApp digital bill dispatched to customer!')
               }}
-              className="py-3 rounded-xl border border-white/20 text-white font-semibold text-xs hover:bg-white/5 flex items-center justify-center gap-1.5 transition-colors"
+              className="min-h-[46px] py-3 rounded-xl border border-white/20 text-white font-semibold text-xs hover:bg-white/5 flex items-center justify-center gap-1.5 transition-colors"
             >
               <Share2 size={14} /> Send WhatsApp
             </button>
           </div>
         </div>
       </div>
+
+      {/* Mobile Floating Jump-to-Checkout Pill */}
+      {totalItems > 0 && (
+        <div className="lg:hidden fixed bottom-[calc(4.4rem+env(safe-area-inset-bottom))] inset-x-4 z-30 flex justify-center pointer-events-none">
+          <button
+            type="button"
+            onClick={() => document.getElementById('pos-checkout-ticket')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="pointer-events-auto w-full max-w-sm rounded-2xl bg-white text-black px-4 py-3 text-xs font-bold shadow-2xl flex items-center justify-between active:scale-95 transition-transform"
+          >
+            <span>{totalItems} item{totalItems > 1 ? 's' : ''} in bill · {formatINR(cartTotal)}</span>
+            <span className="underline">View Ticket ↓</span>
+          </button>
+        </div>
+      )}
     </main>
   )
 }

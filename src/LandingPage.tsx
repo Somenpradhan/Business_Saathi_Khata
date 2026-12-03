@@ -223,7 +223,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       >
         {/* Navbar — horizontal, padded px-8 md:px-28 py-4 */}
         <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-background/80 border-b border-border/40">
-          <nav className="flex items-center justify-between px-8 md:px-28 py-4 w-full">
+          <nav className="flex items-center justify-between px-4 sm:px-8 md:px-28 py-3.5 sm:py-4 w-full">
             {/* Left: Logo image + "Briskode Saathi" text + nav links */}
             <div className="flex items-center gap-12 md:gap-20">
               <a
@@ -417,7 +417,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="md:hidden border-b border-border bg-card/95 px-8 py-5 space-y-3"
+                className="md:hidden border-b border-border bg-card/95 px-4 sm:px-8 py-5 space-y-3"
               >
                 <button
                   onClick={() => scrollTo('hero')}
@@ -472,7 +472,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl md:text-7xl tracking-[-2px] font-medium leading-tight md:leading-[1.15] mb-3 text-foreground"
+            className="text-4xl sm:text-5xl md:text-7xl tracking-[-1.5px] sm:tracking-[-2px] font-medium leading-tight md:leading-[1.15] mb-3 text-foreground"
           >
             Your Insights.{' '}
             <br className="hidden sm:inline" />
@@ -798,9 +798,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       <section
         ref={testimonialContainerRef}
         id="reviews"
-        className="min-h-screen flex items-center justify-center py-24 md:py-32 px-8 md:px-28 relative z-20 border-t border-border/30 bg-background"
+        className="min-h-screen flex items-center justify-center py-20 sm:py-24 md:py-32 px-4 sm:px-8 md:px-28 relative z-20 border-t border-border/30 bg-background"
       >
-        <div className="max-w-3xl mx-auto flex flex-col items-start gap-10">
+        <div className="max-w-3xl mx-auto flex flex-col items-start gap-8 sm:gap-10">
           {/* Quote symbol image (w-14 h-10 object-contain) */}
           <motion.img
             initial={{ opacity: 0, scale: 0.9 }}
@@ -809,11 +809,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             transition={{ duration: 0.5 }}
             src="/quote-symbol.png"
             alt="Quotation mark"
-            className="w-14 h-10 object-contain"
+            className="w-10 h-8 sm:w-14 sm:h-10 object-contain"
           />
 
-          {/* Testimonial text (text-4xl md:text-5xl font-medium leading-[1.2], wrapped in flex flex-wrap) */}
-          <div className="text-4xl md:text-5xl font-medium leading-[1.2] flex flex-wrap tracking-[-1px]">
+          {/* Testimonial text */}
+          <div className="text-2xl sm:text-4xl md:text-5xl font-medium leading-[1.25] sm:leading-[1.2] flex flex-wrap tracking-[-0.5px] sm:tracking-[-1px]">
             {testimonialWords.map((word, index) => (
               <ScrollWord
                 key={index}
@@ -832,7 +832,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       {/* ============================================================ */}
       {/* SECTION 3: VISUAL HOW IT WORKS & FEATURE SHOWCASE            */}
       {/* ============================================================ */}
-      <section className="py-24 px-8 md:px-28 border-t border-border/30 bg-background relative overflow-hidden">
+      <section className="py-16 sm:py-24 px-4 sm:px-8 md:px-28 border-t border-border/30 bg-background relative overflow-hidden">
         {/* Subtle dark glass radial highlight */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-white/[0.015] rounded-full blur-3xl pointer-events-none" />
         <div className="max-w-6xl mx-auto relative z-10">
@@ -1081,7 +1081,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       {/* ============================================================ */}
       {/* SECTION 4: VISUAL QUICK ANSWERS (FAQ)                       */}
       {/* ============================================================ */}
-      <section className="py-24 px-8 md:px-28 border-t border-border/30 bg-background">
+      <section className="py-16 sm:py-24 px-4 sm:px-8 md:px-28 border-t border-border/30 bg-background">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-medium tracking-tight text-foreground mb-3">
@@ -1166,7 +1166,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       {/* ============================================================ */}
       {/* SECTION 5: FINAL CTA & MINIMALIST FOOTER                    */}
       {/* ============================================================ */}
-      <section className="py-24 px-8 md:px-28 border-t border-border/30 bg-card/60 text-center relative overflow-hidden">
+      <section className="py-16 sm:py-24 px-4 sm:px-8 md:px-28 border-t border-border/30 bg-card/60 text-center relative overflow-hidden">
         <div className="max-w-3xl mx-auto space-y-6 relative z-10">
           <h2 className="text-4xl md:text-6xl font-medium tracking-tight text-foreground leading-tight">
             Calm, confident business management.
@@ -1198,7 +1198,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Minimalist Footer */}
-      <footer className="border-t border-border/40 bg-background px-8 md:px-28 py-10 text-xs text-muted-foreground">
+      <footer className="border-t border-border/40 bg-background px-4 sm:px-8 md:px-28 py-10 text-xs text-muted-foreground">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
             <img src="/logo.png" alt="Briskode Saathi" className="w-5 h-5 object-contain" />
@@ -1248,7 +1248,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-md rounded-2xl bg-card border border-border p-6 md:p-8 shadow-2xl text-foreground"
+              className="relative w-full max-w-md rounded-2xl bg-card border border-border p-5 sm:p-6 md:p-8 shadow-2xl text-foreground max-h-[90dvh] overflow-y-auto"
             >
               <button
                 onClick={() => setSignInOpen(false)}
@@ -1470,7 +1470,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-lg rounded-2xl bg-card border border-border p-6 md:p-8 shadow-2xl text-foreground"
+              className="relative w-full max-w-lg rounded-2xl bg-card border border-border p-5 sm:p-6 md:p-8 shadow-2xl text-foreground max-h-[90dvh] overflow-y-auto"
             >
               <button
                 onClick={() => setContactOpen(false)}
@@ -1528,7 +1528,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                       className="w-full px-3.5 py-2.5 rounded-lg bg-white/[0.03] border border-border text-foreground text-sm focus:outline-none focus:border-foreground"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">
                         Phone Number

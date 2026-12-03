@@ -24,6 +24,7 @@ export function AiAssistantPage() {
 
   const live = useLiveTranscript()
   const [language, setLanguage] = useState<SpeechLanguage>('auto')
+  const [copied, setCopied] = useState(false)
 
   const isListening = live.status === 'listening'
   const isBusy = live.status === 'connecting' || live.status === 'processing'
@@ -31,10 +32,12 @@ export function AiAssistantPage() {
   const handleCopy = async () => {
     if (!live.text.trim()) return
     await navigator.clipboard.writeText(live.text)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
   }
 
   return (
-    <main className="p-4 md:p-8 max-w-3xl mx-auto space-y-6 w-full">
+    <main className="p-4 sm:p-6 md:p-8 max-w-3xl mx-auto space-y-5 sm:space-y-6 w-full">
       {/* PAGE HEADING */}
       <div className="text-center space-y-3 pb-2">
         <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-neutral-950 px-3 py-1 text-xs text-neutral-300">
@@ -154,12 +157,12 @@ export function AiAssistantPage() {
         </div>
 
         {/* START / STOP */}
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:justify-center gap-3">
           <button
             type="button"
             onClick={() => void live.start(language)}
             disabled={isListening || isBusy}
-            className="flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
+            className="w-full sm:w-auto min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-neutral-200 active:scale-[0.98] disabled:opacity-50"
           >
             <Mic size={16} />
             Start Listening
@@ -169,7 +172,7 @@ export function AiAssistantPage() {
             type="button"
             onClick={live.stop}
             disabled={!isListening && live.status !== 'connecting'}
-            className="flex items-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-40"
+            className="w-full sm:w-auto min-h-[48px] flex items-center justify-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/5 active:scale-[0.98] disabled:opacity-40"
           >
             <Square size={14} />
             Stop Listening
@@ -241,11 +244,11 @@ export function AiAssistantPage() {
           />
 
           {/* TRANSCRIPT ACTIONS */}
-          <div className="flex flex-wrap justify-end gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => live.setText('')}
-              className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-xs text-neutral-300 hover:text-white"
+              className="min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-xs text-neutral-300 hover:text-white active:scale-[0.98]"
             >
               <Trash2 size={14} />
               Clear Text
@@ -255,10 +258,10 @@ export function AiAssistantPage() {
               type="button"
               onClick={() => void handleCopy()}
               disabled={!live.text.trim()}
-              className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black disabled:opacity-50"
+              className="min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black disabled:opacity-50 active:scale-[0.98]"
             >
-              <Copy size={14} />
-              Copy English Text
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? 'Copied!' : 'Copy English Text'}
             </button>
           </div>
         </div>

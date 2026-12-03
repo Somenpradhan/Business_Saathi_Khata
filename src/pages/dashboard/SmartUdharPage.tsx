@@ -6,29 +6,29 @@ export function SmartUdharPage() {
   const { customers, setRepaymentCustomer, setRepaymentAmount, showToast } = useStore()
 
   return (
-    <main className="p-8 space-y-6 max-w-7xl w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-white/10">
+    <main className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-6 max-w-7xl w-full">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
             <Wallet size={20} /> Smart Udhar Khata Ledger
           </h2>
           <p className="text-xs text-neutral-400 mt-0.5">
             Track customer credit, record partial repayments, and dispatch polite WhatsApp reminders in English, Hindi, or Odia.
           </p>
         </div>
-        <div className="text-right">
+        <div className="text-left sm:text-right">
           <div className="text-xs text-neutral-400">Total Customer Dues Outstanding</div>
-          <div className="text-3xl font-bold text-white font-mono">
+          <div className="text-2xl sm:text-3xl font-bold text-white font-mono">
             {formatINR(customers.reduce((sum, c) => sum + c.totalDue, 0))}
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {customers.map((cust) => (
           <div
             key={cust.id}
-            className="rounded-2xl border border-white/10 bg-neutral-950 p-6 flex flex-col justify-between space-y-4 hover:border-white/20 transition-all"
+            className="rounded-2xl border border-white/10 bg-neutral-950 p-4 sm:p-6 flex flex-col justify-between space-y-4 hover:border-white/20 transition-all"
           >
             <div>
               <div className="flex items-start justify-between">
@@ -74,13 +74,13 @@ export function SmartUdharPage() {
                   setRepaymentCustomer(cust)
                   setRepaymentAmount(1000)
                 }}
-                className="w-full py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors"
+                className="w-full min-h-[42px] py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors"
               >
                 Record Repayment
               </button>
               <button
                 onClick={() => showToast(`WhatsApp payment reminder dispatched to ${cust.name}`)}
-                className="w-full py-2 rounded-xl border border-white/10 text-neutral-300 hover:text-white text-xs font-medium hover:bg-white/5 transition-colors flex items-center justify-center gap-1.5"
+                className="w-full min-h-[42px] py-2 rounded-xl border border-white/10 text-neutral-300 hover:text-white text-xs font-medium hover:bg-white/5 transition-colors flex items-center justify-center gap-1.5"
               >
                 <MessageSquare size={13} /> Send WhatsApp Reminder
               </button>
