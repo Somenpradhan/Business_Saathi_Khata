@@ -151,13 +151,23 @@ def is_allowed_origin(origin: str | None) -> bool:
     if normalized in ORIGINS:
         return True
     parsed = urllib.parse.urlparse(normalized)
-    return parsed.hostname in {"localhost", "127.0.0.1"}
+    if parsed.hostname in {"localhost", "127.0.0.1"}:
+        return True
+    if os.getenv("RENDER") and not EXTRA_ORIGINS and parsed.scheme == "https" and (parsed.hostname or "").endswith(".onrender.com"):
+        return True
+    return False
 
+
+cors_regex = (
+    r"^https://[a-z0-9-]+\.onrender\.com$|^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+    if (os.getenv("RENDER") and not EXTRA_ORIGINS)
+    else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(ORIGINS),
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=cors_regex,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
@@ -225,6 +235,17 @@ def translate_audio(
             vad_filter=False,
         )
 
+        SILENCE_HALLUCINATIONS = {
+            "thank you.",
+            "thank you",
+            "thanks for watching.",
+            "thank you for watching.",
+            "you",
+            "bye.",
+            "bye",
+        }
+        lang_prob = getattr(info, "language_probability", 1.0)
+
         kept_parts: list[str] = []
         for segment in segments:
             text_part = segment.text.strip()
@@ -233,6 +254,8 @@ def translate_audio(
             no_speech_prob = getattr(segment, "no_speech_prob", 0.0)
             avg_logprob = getattr(segment, "avg_logprob", 0.0)
             if no_speech_prob > 0.75 and avg_logprob < -1.0:
+                continue
+            if text_part.lower() in SILENCE_HALLUCINATIONS and (lang_prob < 0.72 or no_speech_prob > 0.35):
                 continue
             kept_parts.append(text_part)
 

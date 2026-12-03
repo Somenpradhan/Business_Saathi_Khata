@@ -68,10 +68,26 @@ function isMobileBrowser(): boolean {
 }
 
 function getWsUrl(): string {
-  return (
+  const raw = (
     (import.meta.env.VITE_SPEECH_WS_URL as string | undefined) ||
     'ws://127.0.0.1:8000/ws/transcribe'
-  )
+  ).trim().replace(/\/+$/, '')
+
+  let url = raw
+  if (/^https:\/\//i.test(url)) {
+    url = url.replace(/^https:\/\//i, 'wss://')
+  } else if (/^http:\/\//i.test(url)) {
+    url = url.replace(/^http:\/\//i, 'ws://')
+  } else if (!/^wss?:\/\//i.test(url)) {
+    const proto =
+      typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss://' : 'ws://'
+    url = `${proto}${url}`
+  }
+
+  if (!url.endsWith('/ws/transcribe')) {
+    url = `${url}/ws/transcribe`
+  }
+  return url
 }
 
 function getHttpBaseUrl(): string {
@@ -473,10 +489,10 @@ export function useLiveTranscript() {
         socket.onclose = (event: CloseEvent) => {
           if (wsRef.current === socket) {
             cleanup()
-            if (event.code === 1000) {
+            if (event.code === 1000 || event.code === 1001) {
               setStatus('idle')
             } else {
-              setError('Connection closed before completion')
+              setError('Speech connection closed before completion. Check FastAPI server and try again.')
               setStatus('error')
             }
           }
@@ -822,8 +838,16 @@ export function useLiveTranscript() {
         return
       }
 
+      const wsUrl = getWsUrl()
+      const isHttpsMissingWss =
+        typeof window !== 'undefined' &&
+        window.location.protocol === 'https:' &&
+        wsUrl.startsWith('ws://')
+
       setError(
-        `Cannot connect to FastAPI speech server (${getWsUrl()}). Start the FastAPI backend on port 8000.`
+        isHttpsMissingWss
+          ? 'Open this page in Chrome or Edge for instant HTTPS voice translation, or set VITE_SPEECH_WS_URL to your deployed FastAPI wss:// URL for Firefox.'
+          : `Cannot connect to FastAPI speech server (${wsUrl}). Start the FastAPI backend on port 8000.`
       )
       setStatus('error')
     },

@@ -72,6 +72,39 @@ export function clearAuthSession() {
 }
 
 let backendOfflineUntil = 0
+let backendVerifiedOnline = false
+let healthProbePromise: Promise<boolean> | null = null
+
+async function ensureBackendReachable(): Promise<boolean> {
+  if (backendVerifiedOnline) return true
+  if (Date.now() < backendOfflineUntil) return false
+  if (healthProbePromise) return healthProbePromise
+
+  healthProbePromise = (async () => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 2000)
+    try {
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.health}`, {
+        signal: controller.signal,
+      })
+      if (res.ok) {
+        backendVerifiedOnline = true
+        backendOfflineUntil = 0
+        return true
+      }
+      backendOfflineUntil = Date.now() + 60000
+      return false
+    } catch {
+      backendOfflineUntil = Date.now() + 60000
+      return false
+    } finally {
+      clearTimeout(timer)
+      healthProbePromise = null
+    }
+  })()
+
+  return healthProbePromise
+}
 
 async function request<T>(
   endpoint: string,
@@ -83,8 +116,11 @@ async function request<T>(
   }
 
   const isAuthCall = endpoint.startsWith('/auth/')
-  if (!isAuthCall && Date.now() < backendOfflineUntil) {
-    return { ok: false, status: 0, message: 'Backend temporarily offline' }
+  if (!isAuthCall) {
+    const reachable = await ensureBackendReachable()
+    if (!reachable) {
+      return { ok: false, status: 0, message: 'Backend temporarily offline' }
+    }
   }
 
   const controller = new AbortController()
@@ -113,6 +149,7 @@ async function request<T>(
     }
     return { ok: true, data: payload as T }
   } catch (err) {
+    backendVerifiedOnline = false
     backendOfflineUntil = Date.now() + 60000
     return {
       ok: false,
